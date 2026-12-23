@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Sojusan GameList API",
-        "version": "6.2.0",
+        "version": "6.2.1",
         "description": "Application to manage game lists."
     },
     "paths": {
