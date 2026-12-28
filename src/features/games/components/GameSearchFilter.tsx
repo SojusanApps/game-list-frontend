@@ -1,6 +1,7 @@
-import { Select, Box, Group, NumberInput, Stack } from "@mantine/core";
+import { Select, Box, NumberInput, Stack, UnstyledButton } from "@mantine/core";
 import { YearPickerInput } from "@mantine/dates";
 import { useForm, schemaResolver } from "@mantine/form";
+import { IconChevronDown } from "@tabler/icons-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -21,6 +22,10 @@ import {
   useGetGameTypesInfiniteQuery,
   useGetPlayerPerspectivesInfiniteQuery,
 } from "../hooks/gameQueries";
+import { GAME_ORDERING_LABEL_KEYS, GAME_ORDERING_VALUES } from "../utils/gameOrdering";
+import { translateGameType } from "../utils/gameType";
+
+import styles from "./GameSearchFilter.module.css";
 
 const dateField = z
   .preprocess(val => {
@@ -88,6 +93,11 @@ const EMPTY_VALUES: ValidationInput = {
   ordering: "",
 };
 
+/** The drawer cannot scroll its last fields up, so a list without room below its field opens above it. */
+const DROPDOWN_PROPS = { middlewares: { flip: true, shift: false } };
+
+const ADVANCED_FILTERS = ["game_status", "game_engines", "game_modes", "player_perspectives", "igdb_id"] as const;
+
 /** `YYYY-MM-DD` as a local date; `new Date("2020-01-01")` is UTC midnight and shows as the previous year west of UTC. */
 function parseLocalDate(value: unknown): Date | null {
   const match = typeof value === "string" ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
@@ -102,6 +112,19 @@ function endOfYear(value: ValidationInput["release_date_before"]): ValidationInp
   return new Date(value.getFullYear(), 11, 31);
 }
 
+export interface GameSearchFilterProps {
+  onSubmitHandlerCallback: (data: ValidationSchema) => void;
+  initialFilters?: Record<string, unknown>;
+  /** Off where the page has a sort control of its own; an order set there passes through the form untouched. */
+  showOrdering?: boolean;
+  /** Overrides the default game-search sort options; each value is sent verbatim as the `ordering` param. */
+  orderingOptions?: { value: string; label: string }[];
+  orderingClearable?: boolean;
+  datePickerWithinPortal?: boolean;
+  /** Adds the IGDB id filter; only the games endpoint supports it, not a user's game list. */
+  showIgdbId?: boolean;
+}
+
 function GameSearchFilter({
   onSubmitHandlerCallback,
   initialFilters,
@@ -110,17 +133,7 @@ function GameSearchFilter({
   orderingClearable = true,
   datePickerWithinPortal = false,
   showIgdbId = false,
-}: Readonly<{
-  onSubmitHandlerCallback: (data: ValidationSchema) => void;
-  initialFilters?: Record<string, unknown>;
-  showOrdering?: boolean;
-  /** Overrides the default game-search sort options; each value is sent verbatim as the `ordering` param. */
-  orderingOptions?: { value: string; label: string }[];
-  orderingClearable?: boolean;
-  datePickerWithinPortal?: boolean;
-  /** Adds the IGDB id filter; only the games endpoint supports it, not a user's game list. */
-  showIgdbId?: boolean;
-}>) {
+}: Readonly<GameSearchFilterProps>) {
   const { t } = useTranslation("games");
   const form = useForm<ValidationInput>({
     initialValues: {
@@ -140,6 +153,10 @@ function GameSearchFilter({
     },
     validate: schemaResolver(validationSchema),
   });
+  // Rarely used filters stay folded away, unless one of them is in use.
+  const [showAdvanced, setShowAdvanced] = React.useState(() =>
+    ADVANCED_FILTERS.some(key => (initialFilters?.[key] as string | string[] | undefined)?.length),
+  );
 
   return (
     <Box
@@ -150,7 +167,7 @@ function GameSearchFilter({
           release_date_before: endOfYear(data.release_date_before),
         }),
       )}
-      style={{ display: "flex", flexDirection: "column", gap: "32px" }}
+      className={styles.form}
       noValidate
     >
       <Box style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "24px 32px" }}>
@@ -166,14 +183,8 @@ function GameSearchFilter({
               clearable={orderingClearable}
               allowDeselect={orderingClearable}
               data={
-                orderingOptions ?? [
-                  { value: "created_at", label: t("filter.createdAt") },
-                  { value: "-created_at", label: t("filter.createdAtDesc") },
-                  { value: "rank_position", label: t("filter.rankPosition") },
-                  { value: "-rank_position", label: t("filter.rankPositionDesc") },
-                  { value: "popularity", label: t("filter.popularity") },
-                  { value: "-popularity", label: t("filter.popularityDesc") },
-                ]
+                orderingOptions ??
+                GAME_ORDERING_VALUES.map(value => ({ value, label: t(GAME_ORDERING_LABEL_KEYS[value]) }))
               }
               comboboxProps={{
                 withinPortal: false,
@@ -215,18 +226,6 @@ function GameSearchFilter({
               {...form.getInputProps("release_date_before")}
             />
           </Box>
-          {showIgdbId && (
-            <NumberInput
-              id="igdb_id"
-              name="igdb_id"
-              label={t("filter.igdbId")}
-              placeholder={t("filter.igdbIdPlaceholder")}
-              hideControls
-              allowDecimal={false}
-              allowNegative={false}
-              {...form.getInputProps("igdb_id")}
-            />
-          )}
         </Stack>
 
         {/* Group 2: Entities & Genres */}
@@ -239,6 +238,7 @@ function GameSearchFilter({
             useInfiniteQueryHook={useGetCompaniesInfiniteQuery}
             getOptionLabel={(company: Company) => company.name}
             getOptionValue={(company: Company) => company.name}
+            comboboxProps={DROPDOWN_PROPS}
             {...form.getInputProps("developer")}
           />
 
@@ -250,6 +250,7 @@ function GameSearchFilter({
             useInfiniteQueryHook={useGetCompaniesInfiniteQuery}
             getOptionLabel={(company: Company) => company.name}
             getOptionValue={(company: Company) => company.name}
+            comboboxProps={DROPDOWN_PROPS}
             {...form.getInputProps("publisher")}
           />
 
@@ -261,6 +262,7 @@ function GameSearchFilter({
             useInfiniteQueryHook={useGetGenresInfiniteQuery}
             getOptionLabel={(genre: Genre) => genre.name}
             getOptionValue={(genre: Genre) => genre.name}
+            comboboxProps={DROPDOWN_PROPS}
             {...form.getInputProps("genres")}
           />
 
@@ -272,6 +274,7 @@ function GameSearchFilter({
             useInfiniteQueryHook={useGetPlatformsInfiniteQuery}
             getOptionLabel={(platform: Platform) => platform.name}
             getOptionValue={(platform: Platform) => platform.name}
+            comboboxProps={DROPDOWN_PROPS}
             {...form.getInputProps("platforms")}
           />
         </Stack>
@@ -284,82 +287,99 @@ function GameSearchFilter({
             label={t("filter.gameTypes")}
             name="game_type"
             useInfiniteQueryHook={useGetGameTypesInfiniteQuery}
-            getOptionLabel={(type: GameType) => type.type}
+            getOptionLabel={(type: GameType) => translateGameType(type.type)}
             getOptionValue={(type: GameType) => type.type}
+            comboboxProps={DROPDOWN_PROPS}
             {...form.getInputProps("game_type")}
           />
-          <AsyncMultiSelectAutocomplete
-            placeholder={t("filter.gameStatusesPlaceholder")}
-            id="game_status"
-            label={t("filter.gameStatuses")}
-            name="game_status"
-            useInfiniteQueryHook={useGetGameStatusesInfiniteQuery}
-            getOptionLabel={(status: GameStatus) => status.status}
-            getOptionValue={(status: GameStatus) => status.status}
-            {...form.getInputProps("game_status")}
-          />
-          <AsyncMultiSelectAutocomplete
-            placeholder={t("filter.enginesPlaceholder")}
-            id="game_engines"
-            label={t("filter.engines")}
-            name="game_engines"
-            useInfiniteQueryHook={useGetGameEnginesInfiniteQuery}
-            getOptionLabel={(engine: GameEngine) => engine.name}
-            getOptionValue={(engine: GameEngine) => engine.name}
-            {...form.getInputProps("game_engines")}
-          />
-          <AsyncMultiSelectAutocomplete
-            placeholder={t("filter.modesPlaceholder")}
-            id="game_modes"
-            label={t("filter.modes")}
-            name="game_modes"
-            useInfiniteQueryHook={useGetGameModesInfiniteQuery}
-            getOptionLabel={(mode: GameMode) => mode.name}
-            getOptionValue={(mode: GameMode) => mode.name}
-            {...form.getInputProps("game_modes")}
-          />
-          <AsyncMultiSelectAutocomplete
-            placeholder={t("filter.perspectivesPlaceholder")}
-            id="player_perspectives"
-            label={t("filter.perspectives")}
-            name="player_perspectives"
-            useInfiniteQueryHook={useGetPlayerPerspectivesInfiniteQuery}
-            getOptionLabel={(perspective: PlayerPerspective) => perspective.name}
-            getOptionValue={(perspective: PlayerPerspective) => perspective.name}
-            {...form.getInputProps("player_perspectives")}
-          />
+          <UnstyledButton
+            type="button"
+            className={styles.advancedToggle}
+            aria-expanded={showAdvanced}
+            onClick={() => setShowAdvanced(open => !open)}
+          >
+            {t("filter.advanced")}
+            <IconChevronDown size={16} aria-hidden />
+          </UnstyledButton>
+          {showAdvanced && (
+            <>
+              <AsyncMultiSelectAutocomplete
+                placeholder={t("filter.gameStatusesPlaceholder")}
+                id="game_status"
+                label={t("filter.gameStatuses")}
+                name="game_status"
+                useInfiniteQueryHook={useGetGameStatusesInfiniteQuery}
+                getOptionLabel={(status: GameStatus) => status.status}
+                getOptionValue={(status: GameStatus) => status.status}
+                comboboxProps={DROPDOWN_PROPS}
+                {...form.getInputProps("game_status")}
+              />
+              <AsyncMultiSelectAutocomplete
+                placeholder={t("filter.enginesPlaceholder")}
+                id="game_engines"
+                label={t("filter.engines")}
+                name="game_engines"
+                useInfiniteQueryHook={useGetGameEnginesInfiniteQuery}
+                getOptionLabel={(engine: GameEngine) => engine.name}
+                getOptionValue={(engine: GameEngine) => engine.name}
+                comboboxProps={DROPDOWN_PROPS}
+                {...form.getInputProps("game_engines")}
+              />
+              <AsyncMultiSelectAutocomplete
+                placeholder={t("filter.modesPlaceholder")}
+                id="game_modes"
+                label={t("filter.modes")}
+                name="game_modes"
+                useInfiniteQueryHook={useGetGameModesInfiniteQuery}
+                getOptionLabel={(mode: GameMode) => mode.name}
+                getOptionValue={(mode: GameMode) => mode.name}
+                comboboxProps={DROPDOWN_PROPS}
+                {...form.getInputProps("game_modes")}
+              />
+              <AsyncMultiSelectAutocomplete
+                placeholder={t("filter.perspectivesPlaceholder")}
+                id="player_perspectives"
+                label={t("filter.perspectives")}
+                name="player_perspectives"
+                useInfiniteQueryHook={useGetPlayerPerspectivesInfiniteQuery}
+                getOptionLabel={(perspective: PlayerPerspective) => perspective.name}
+                getOptionValue={(perspective: PlayerPerspective) => perspective.name}
+                comboboxProps={DROPDOWN_PROPS}
+                {...form.getInputProps("player_perspectives")}
+              />
+              {showIgdbId && (
+                <NumberInput
+                  id="igdb_id"
+                  name="igdb_id"
+                  label={t("filter.igdbId")}
+                  placeholder={t("filter.igdbIdPlaceholder")}
+                  hideControls
+                  allowDecimal={false}
+                  allowNegative={false}
+                  {...form.getInputProps("igdb_id")}
+                />
+              )}
+            </>
+          )}
         </Stack>
       </Box>
 
-      <Group
-        justify="center"
-        wrap="wrap"
-        gap={12}
-        pt={16}
-        style={{ borderTop: "1px solid var(--color-background-100)" }}
-      >
+      <Box className={styles.footer}>
         <Button
           type="button"
           variant="outline"
-          size="lg"
-          style={{ flex: "0 0 auto" }}
           onClick={() => {
-            form.setValues(EMPTY_VALUES);
-            (onSubmitHandlerCallback as (data: ValidationInput) => void)(EMPTY_VALUES);
+            const cleared = { ...EMPTY_VALUES, ordering: showOrdering ? "" : form.values.ordering };
+            form.setValues(cleared);
+            (onSubmitHandlerCallback as (data: ValidationInput) => void)(cleared);
           }}
         >
           {t("filter.reset")}
         </Button>
-        <Button
-          type="submit"
-          size="lg"
-          // The basis keeps the longest (Polish) label whole; in a narrow sidebar the button wraps under Reset
-          // instead of squeezing both.
-          style={{ flex: "1 1 200px", maxWidth: "256px", boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)" }}
-        >
+        <Button type="submit" className={styles.apply}>
           {t("filter.applyFilters")}
         </Button>
-      </Group>
+      </Box>
     </Box>
   );
 }

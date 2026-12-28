@@ -50,6 +50,7 @@ export function SectionHeader({ title, subtitle, viewMoreHref, className }: Read
       {viewMoreHref && (
         <Link
           to={linkProps.to as "/"}
+          params={"params" in linkProps ? (linkProps.params as never) : undefined}
           search={"search" in linkProps ? linkProps.search : undefined}
           className={styles.viewMoreLink}
         >

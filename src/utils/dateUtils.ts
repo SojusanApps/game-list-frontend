@@ -21,23 +21,48 @@ export function formatDate(date?: Date | null, format = "YYYY-MM-DD"): string | 
   return result;
 }
 
+/**
+ * Locale for formatting: the browser's own when it matches the interface language (so an `en-GB` browser keeps
+ * day-first dates), otherwise the interface language.
+ */
+export function displayLocale(): string {
+  const language = i18n.language || "en";
+  const base = language.split("-")[0];
+  return globalThis.navigator?.languages?.find(locale => locale.split("-")[0] === base) ?? language;
+}
+
 type DateInput = Date | string | number | null | undefined;
 /**
- * App-wide display format for dates without time, using the browser's locale.
+ * App-wide display format for dates without time, in the interface language.
  */
 export function formatDisplayDate(dateInput?: DateInput): string | null {
   if (!dateInput) return null;
   const d = dayjs(dateInput);
-  return d.isValid() ? d.toDate().toLocaleDateString() : null;
+  return d.isValid() ? d.toDate().toLocaleDateString(displayLocale()) : null;
 }
 
 /**
- * App-wide display format for dates with time, using the browser's locale.
+ * App-wide display format for dates with time, in the interface language.
  */
 export function formatDisplayDateTime(dateInput?: DateInput): string | null {
   if (!dateInput) return null;
   const d = dayjs(dateInput);
-  return d.isValid() ? d.toDate().toLocaleString() : null;
+  return d.isValid()
+    ? d.toDate().toLocaleString(displayLocale(), {
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+}
+
+/** Hours and minutes only, for places that already show the day. */
+export function formatDisplayTime(dateInput?: DateInput): string | null {
+  if (!dateInput) return null;
+  const d = dayjs(dateInput);
+  return d.isValid() ? d.toDate().toLocaleTimeString(displayLocale(), { hour: "2-digit", minute: "2-digit" }) : null;
 }
 
 /**

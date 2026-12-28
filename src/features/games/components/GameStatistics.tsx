@@ -10,6 +10,9 @@ interface GameStatisticsProps {
   gameDetails?: Game;
 }
 
+/** The API sends 0 for a game that nobody has rated (rank) or listed (popularity). */
+const formatRank = (rank: number | undefined): string => (rank ? `#${rank}` : "–");
+
 export default function GameStatistics({ gameDetails }: Readonly<GameStatisticsProps>) {
   const { t } = useTranslation("games");
   const averageScore = gameDetails?.average_score;
@@ -19,8 +22,10 @@ export default function GameStatistics({ gameDetails }: Readonly<GameStatisticsP
         {/* Coloured like every other score in the app, so 6/10 reads the same in both themes. */}
         <StatCard
           label={t("stats.score")}
-          value={hasScore(averageScore) ? formatMeanScore(averageScore) : t("stats.notAvailable")}
-          caption={`${gameDetails?.scores_count} ${t("stats.ratings")}`}
+          value={hasScore(averageScore) ? formatMeanScore(averageScore) : "–"}
+          caption={
+            hasScore(averageScore) ? t("stats.ratings", { count: gameDetails?.scores_count ?? 0 }) : t("stats.notRated")
+          }
           colors={
             hasScore(averageScore)
               ? {
@@ -31,8 +36,8 @@ export default function GameStatistics({ gameDetails }: Readonly<GameStatisticsP
               : undefined
           }
         />
-        <StatCard label={t("stats.ranked")} value={`#${gameDetails?.rank_position || "-"}`} tone="blue" />
-        <StatCard label={t("stats.popularity")} value={`#${gameDetails?.popularity || "-"}`} tone="purple" />
+        <StatCard label={t("stats.ranked")} value={formatRank(gameDetails?.rank_position)} />
+        <StatCard label={t("stats.popularity")} value={formatRank(gameDetails?.popularity)} />
         <StatCard label={t("stats.members")} value={gameDetails?.members_count || "0"} />
       </SimpleGrid>
     </Stack>

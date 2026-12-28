@@ -1,17 +1,14 @@
-import { ActionIcon, Box, Grid, Group, Menu, Skeleton, Stack, Tabs, Title, Tooltip } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { IconBell, IconBellFilled, IconChevronDown } from "@tabler/icons-react";
+import { Box, Group, Skeleton, Stack, Tabs, Title } from "@mantine/core";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { GameListStatusEnum, GameVideo } from "@/client";
-import { Button } from "@/components/ui/Button";
+import { GameVideo } from "@/client";
 import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SITE_URL } from "@/config/site";
-import { useCurrentUserId, useRequireAuth } from "@/features/auth";
+import { useCurrentUserId } from "@/features/auth";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import AddToCollectionModal from "@/features/collections/components/AddToCollectionModal";
 
@@ -19,192 +16,39 @@ import GameDetailsMainTab from "../components/GameDetailsMainTab";
 import GameDetailsRelatedTab from "../components/GameDetailsRelatedTab";
 import GameDetailsScreenshotsTab from "../components/GameDetailsScreenshotsTab";
 import GameDetailsVideosTab from "../components/GameDetailsVideosTab";
+import { GameFollowButton } from "../components/GameFollowButton";
 import GameInformation from "../components/GameInformation";
 import { GameListModal } from "../components/GameListModal";
+import { MyGameEntry } from "../components/MyGameEntry";
 import ScreenshotModal from "../components/ScreenshotModal";
 import VideoModal from "../components/VideoModal";
-import {
-  useGetGameReviewsList,
-  useGetGamesDetails,
-  useGetGameListByFilters,
-  useGetGameFollowsList,
-  useCreateGameFollow,
-  useDeleteGameFollow,
-  useCreateGameList,
-  usePartialUpdateGameList,
-} from "../hooks/gameQueries";
+import { useGetGameReviewsList, useGetGamesDetails } from "../hooks/gameQueries";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
 import {
   getDefaultReviewLanguageFilter,
   reviewLanguageQuery,
   type ReviewLanguageFilter as ReviewLanguageFilterValue,
 } from "../utils/reviewLanguage";
-import { STATUS_CONFIG } from "../utils/statusConfig";
-import { StatusIcon } from "../utils/StatusIcon";
+
+import styles from "./GameDetailPage.module.css";
 
 const routeApi = getRouteApi("/game/$id/$slug");
-
-const STATUS_VALUES = Object.values(GameListStatusEnum) as GameListStatusEnum[];
-
-function GameFollowButton({ gameId, userId }: Readonly<{ gameId: number; userId: number | null }>) {
-  const { t } = useTranslation("games");
-  const requireAuth = useRequireAuth();
-  const { data: userGameFollows, isPending: isGameFollowsPending } = useGetGameFollowsList(
-    { game: String(gameId), user: String(userId ?? -1) },
-    { enabled: !!userId },
-  );
-
-  const isFollowing = userGameFollows?.count !== undefined && userGameFollows.count > 0;
-  const gameFollowId = userGameFollows?.results?.[0]?.id;
-
-  const { mutate: createGameFollow, isPending: isCreatingGameFollow } = useCreateGameFollow();
-  const { mutate: deleteGameFollow, isPending: isDeletingGameFollow } = useDeleteGameFollow();
-
-  const handleToggleFollow = () => {
-    if (isFollowing && gameFollowId) {
-      deleteGameFollow(gameFollowId);
-    } else {
-      createGameFollow({ game: gameId });
-    }
-  };
-
-  return (
-    <Tooltip label={isFollowing ? t("detail.unfollowGame") : t("detail.followGame")}>
-      <ActionIcon
-        size="xl"
-        variant="subtle"
-        color={isFollowing ? "primary" : "gray"}
-        onClick={() => requireAuth(handleToggleFollow, "follow")}
-        loading={!!userId && (isGameFollowsPending || isCreatingGameFollow || isDeletingGameFollow)}
-        radius="xl"
-        aria-label={isFollowing ? t("detail.unfollowGame") : t("detail.followGame")}
-      >
-        {isFollowing ? <IconBellFilled size={24} /> : <IconBell size={24} />}
-      </ActionIcon>
-    </Tooltip>
-  );
-}
-
-function UserGameActions({
-  gameId,
-  gameTitle,
-  userId,
-  setIsListModalOpen,
-  setIsCollectionModalOpen,
-}: Readonly<{
-  gameId: number;
-  gameTitle?: string;
-  userId: number | null;
-  setIsListModalOpen: (val: boolean) => void;
-  setIsCollectionModalOpen: (val: boolean) => void;
-}>) {
-  const { t } = useTranslation("games");
-  const requireAuth = useRequireAuth();
-  const { data: userGameList, isPending: isUserGameListPending } = useGetGameListByFilters(
-    { game: String(gameId), user: String(userId ?? -1) },
-    { enabled: !!gameId && !!userId },
-  );
-
-  const { mutate: createEntry } = useCreateGameList();
-  const { mutate: updateEntry } = usePartialUpdateGameList();
-
-  const setStatus = (status: GameListStatusEnum) => {
-    if (userGameList?.id) {
-      updateEntry({ id: userGameList.id, body: { status }, title: gameTitle });
-    } else {
-      createEntry(
-        { body: { game: gameId, status, owned_on: [] }, title: gameTitle },
-        {
-          onSuccess: () =>
-            notifications.show({
-              message: t("detail.addedToList", { status: STATUS_CONFIG[status].label }),
-              autoClose: 4000,
-            }),
-        },
-      );
-    }
-  };
-
-  const listButtonText = userGameList?.id ? t("detail.editListEntry") : t("detail.addListEntry");
-
-  return (
-    <Stack gap={8}>
-      {isUserGameListPending && userId ? (
-        <Skeleton h={36} w="100%" style={{ borderRadius: 8 }} />
-      ) : (
-        <Group gap={2} wrap="nowrap">
-          <Button
-            style={{ flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
-            onClick={() =>
-              requireAuth(
-                () => (userGameList?.id ? setIsListModalOpen(true) : setStatus(GameListStatusEnum.PTP)),
-                "addToList",
-              )
-            }
-          >
-            {listButtonText}
-          </Button>
-          <Menu position="bottom-end" shadow="md" width={220}>
-            <Menu.Target>
-              <Button
-                aria-label={t("detail.setStatus")}
-                size="icon"
-                style={{ borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
-                onClick={() => {
-                  if (!userId) {
-                    requireAuth(() => {}, "addToList");
-                  }
-                }}
-              >
-                <IconChevronDown size={16} />
-              </Button>
-            </Menu.Target>
-            {userId && (
-              <Menu.Dropdown>
-                <Menu.Label>{t("detail.setStatus")}</Menu.Label>
-                {STATUS_VALUES.map(status => (
-                  <Menu.Item
-                    key={status}
-                    disabled={status === userGameList?.status_code}
-                    leftSection={<StatusIcon status={status} size={16} neon />}
-                    onClick={() => setStatus(status)}
-                  >
-                    {STATUS_CONFIG[status].label}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            )}
-          </Menu>
-        </Group>
-      )}
-      <Button
-        onClick={() => requireAuth(() => setIsCollectionModalOpen(true), "addToCollection")}
-        variant="outline"
-        style={{ width: "100%" }}
-      >
-        {t("detail.addToCollection")}
-      </Button>
-    </Stack>
-  );
-}
 
 function GameDetailSkeleton() {
   return (
     <>
-      <Grid.Col span={{ base: 12, md: 3 }}>
-        <Stack gap={16}>
-          <Skeleton w="100%" h={256} style={{ borderRadius: 12 }} />
-          <Skeleton w="100%" h={128} style={{ borderRadius: 12 }} />
-          <Skeleton w="100%" h={192} style={{ borderRadius: 12 }} />
+      <div className={styles.side}>
+        <Skeleton className={styles.cover} style={{ aspectRatio: "264/374" }} />
+        <Skeleton h={140} radius="lg" className={styles.entry} />
+        <Skeleton h={320} radius="lg" className={styles.info} />
+      </div>
+      <div className={styles.main}>
+        <Skeleton w="50%" h={44} radius="md" className={styles.header} />
+        <Stack gap={16} className={styles.content}>
+          <Skeleton h={160} radius="lg" />
+          <Skeleton h={120} radius="lg" />
         </Stack>
-      </Grid.Col>
-      <Grid.Col span={{ base: 12, md: 9 }}>
-        <Stack gap={16}>
-          <Skeleton w="50%" h={32} style={{ borderRadius: 8 }} />
-          <Skeleton w="100%" h={128} style={{ borderRadius: 12 }} />
-          <Skeleton w="100%" h={96} style={{ borderRadius: 12 }} />
-        </Stack>
-      </Grid.Col>
+      </div>
     </>
   );
 }
@@ -262,62 +106,55 @@ export default function GameDetailPage(): React.JSX.Element {
 
   return (
     <PageShell width="default">
-      <Grid gap="md">
+      <div className={styles.layout}>
         <PageMeta title={pageTitle} description={gameDetails?.summary} image={coverUrl} jsonLd={gameJsonLd} />
 
         {isGameDetailsLoading ? (
           <GameDetailSkeleton />
         ) : (
           <>
-            <Grid.Col span={{ base: 12, md: 3 }}>
-              <Stack gap={16}>
-                <Box
-                  style={{
-                    borderRadius: 12,
-                    overflow: "hidden",
-                    boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)",
-                  }}
-                >
-                  <SafeImage
-                    style={{ width: "100%", objectFit: "cover", aspectRatio: "264/374", display: "block" }}
-                    src={
-                      gameDetails?.cover_image_id
-                        ? `${getIGDBImageURL(gameDetails.cover_image_id, IGDBImageSize.COVER_BIG_264_374)}`
-                        : undefined
-                    }
-                    alt={gameDetails?.title}
-                  />
-                </Box>
-
-                <UserGameActions
+            <div className={styles.side}>
+              <Box className={styles.cover}>
+                <SafeImage
+                  style={{ width: "100%", aspectRatio: "264/374", display: "block" }}
+                  src={coverUrl}
+                  alt={gameDetails?.title}
+                />
+              </Box>
+              <Box className={styles.entry}>
+                <MyGameEntry
                   gameId={gameId}
                   gameTitle={gameDetails?.title}
                   userId={currentUserId}
-                  setIsListModalOpen={setIsListModalOpen}
-                  setIsCollectionModalOpen={setIsCollectionModalOpen}
+                  onEditDetails={() => setIsListModalOpen(true)}
+                  onAddToCollection={() => setIsCollectionModalOpen(true)}
                 />
-
+              </Box>
+              <Box className={styles.info}>
                 <GameInformation gameDetails={gameDetails} />
-              </Stack>
-            </Grid.Col>
+              </Box>
+            </div>
 
-            <Grid.Col span={{ base: 12, md: 9 }}>
-              <Stack gap={24}>
-                <Group justify="space-between" align="center">
-                  <Group gap={16} align="center">
-                    <Title
-                      order={1}
-                      fz={{ base: 28, md: 36 }}
-                      fw={700}
-                      c="var(--color-text-900)"
-                      style={{ letterSpacing: "-0.025em" }}
-                    >
-                      {gameDetails?.title}
-                    </Title>
-                    <GameFollowButton gameId={gameId} userId={currentUserId} />
-                  </Group>
+            <div className={styles.main}>
+              <div className={styles.header}>
+                {/* On phones the full-width cover would push everything else off the first screen. */}
+                <Box className={styles.headerCover} aria-hidden>
+                  <SafeImage style={{ width: "100%", aspectRatio: "264/374" }} src={coverUrl} alt="" />
+                </Box>
+                <Group gap={8} align="center" style={{ flex: 1, minWidth: 0 }}>
+                  <Title
+                    order={1}
+                    fz={{ base: 26, md: 36 }}
+                    fw={700}
+                    c="var(--color-text-900)"
+                    style={{ letterSpacing: "-0.025em", overflowWrap: "anywhere" }}
+                  >
+                    {gameDetails?.title}
+                  </Title>
+                  <GameFollowButton gameId={gameId} userId={currentUserId} />
                 </Group>
-
+              </div>
+              <div className={styles.content}>
                 <Tabs
                   value={activeTab}
                   onChange={val => {
@@ -358,8 +195,8 @@ export default function GameDetailPage(): React.JSX.Element {
                     <GameDetailsVideosTab gameDetails={gameDetails} onVideoClick={setSelectedVideo} />
                   </Tabs.Panel>
                 </Tabs>
-              </Stack>
-            </Grid.Col>
+              </div>
+            </div>
           </>
         )}
 
@@ -389,11 +226,12 @@ export default function GameDetailPage(): React.JSX.Element {
           <GameListModal
             gameId={gameId}
             gameTitle={gameDetails?.title}
+            withGamePageLink={false}
             opened={isListModalOpen}
             onClose={() => setIsListModalOpen(false)}
           />
         )}
-      </Grid>
+      </div>
     </PageShell>
   );
 }

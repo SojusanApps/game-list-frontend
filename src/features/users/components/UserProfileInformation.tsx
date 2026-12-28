@@ -7,9 +7,8 @@ import { useTranslation } from "react-i18next";
 import { UserDetail } from "@/client";
 import { Panel } from "@/components/ui/Panel";
 import { PanelHeader } from "@/components/ui/PanelHeader";
+import { WARNING_LIMIT } from "@/features/moderation/utils/report";
 import { formatDisplayDate, timeAgo } from "@/utils/dateUtils";
-
-const WARNING_LIMIT = 3;
 
 interface UserProfileInformationProps {
   userDetails?: UserDetail;

@@ -1,0 +1,52 @@
+.root {
+  display: block;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-background-200);
+  border-radius: 10px;
+  background: var(--color-background-100);
+}
+
+.store {
+  display: flex;
+  flex: 0 0 130px;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-900);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.counts {
+  display: flex;
+  flex: 1 1 240px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--color-text-700);
+  font-size: 14px;
+}
+
+.added {
+  color: var(--color-success-text);
+  font-weight: 600;
+}
+
+.error {
+  flex: 1 1 100%;
+  color: var(--color-danger-text);
+  font-size: 14px;
+}

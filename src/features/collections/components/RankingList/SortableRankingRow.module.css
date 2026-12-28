@@ -1,0 +1,17 @@
+.dropArea {
+  position: relative;
+  padding-block: 6px;
+}
+
+.draggable {
+  cursor: grab;
+}
+
+.dragging {
+  opacity: 0.35;
+}
+
+.preview {
+  border: 2px solid var(--color-primary-500);
+  border-radius: 18px;
+}

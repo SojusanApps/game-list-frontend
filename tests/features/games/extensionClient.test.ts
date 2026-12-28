@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PlatformEnum } from "@/client";
 import { detectExtension, requestPlatformSync } from "@/features/games/extension/extensionClient";
-import {
-  addStoreRefs,
-  mergeStoreEntries,
-  storeRefsForTitles,
-  storeRefsFromEntries,
-} from "@/features/games/utils/titleImport";
 
 const ORIGIN = "http://localhost:5173";
 
@@ -151,60 +144,5 @@ describe("requestPlatformSync", () => {
     await vi.advanceTimersByTimeAsync(6000);
     expect(await pending).toMatchObject({ status: "error", error: "timeout" });
     vi.useRealTimers();
-  });
-});
-
-const entry = (platform: PlatformEnum, store_id: string, title = "Hades") => ({
-  platform,
-  store_id,
-  title,
-  wishlisted: false,
-});
-
-describe("mergeStoreEntries", () => {
-  it("appends new entries after the current ones", () => {
-    const merged = mergeStoreEntries([entry(PlatformEnum.STEAM, "1")], [entry(PlatformEnum.STEAM, "2", "Celeste")]);
-    expect(merged.map(e => e.store_id)).toEqual(["1", "2"]);
-  });
-
-  it("skips entries with an already present platform and store id, including duplicates in the incoming list", () => {
-    const merged = mergeStoreEntries(
-      [entry(PlatformEnum.STEAM, "1")],
-      [entry(PlatformEnum.STEAM, "1"), entry(PlatformEnum.GOG, "1"), entry(PlatformEnum.GOG, "1")],
-    );
-    expect(merged.map(e => `${e.platform}:${e.store_id}`)).toEqual(["steam:1", "gog:1"]);
-  });
-});
-
-describe("storeRefsFromEntries", () => {
-  it("collects a ref per entry under its lowercased title", () => {
-    const refs = storeRefsFromEntries([
-      { platform: PlatformEnum.STEAM, store_id: "1", title: "Hades", wishlisted: false },
-      { platform: PlatformEnum.GOG, store_id: "9", title: "hades", wishlisted: true },
-    ]);
-    expect(refs.hades.map(ref => ref.store_id)).toEqual(["1", "9"]);
-  });
-});
-
-describe("store refs", () => {
-  it("adds one ref per store id, keyed by lowercased title, and never twice", () => {
-    const entries = [
-      { store_id: "1", title: "Hades" },
-      { store_id: "1", title: "Hades" },
-      { store_id: "2", title: " HADES " },
-    ];
-    const refs = addStoreRefs({}, PlatformEnum.STEAM, entries);
-    expect(refs).toEqual({
-      hades: [
-        { platform: "steam", store_id: "1", store_title: "Hades" },
-        { platform: "steam", store_id: "2", store_title: "HADES" },
-      ],
-    });
-  });
-
-  it("collects the refs of several titles picked for one game", () => {
-    let refs = addStoreRefs({}, PlatformEnum.STEAM, [{ store_id: "1", title: "Hades" }]);
-    refs = addStoreRefs(refs, PlatformEnum.GOG, [{ store_id: "9", title: "Hades (GOG)" }]);
-    expect(storeRefsForTitles(refs, ["hades", "Hades (GOG)", "Unknown"]).map(ref => ref.store_id)).toEqual(["1", "9"]);
   });
 });

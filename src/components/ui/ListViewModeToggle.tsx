@@ -1,4 +1,4 @@
-import { Center, SegmentedControl, Tooltip } from "@mantine/core";
+import { Center, SegmentedControl, Tooltip, VisuallyHidden } from "@mantine/core";
 import { IconLayoutGrid, IconTable } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
@@ -25,8 +25,9 @@ export function ListViewModeToggle(): React.JSX.Element {
           value: "infinite",
           label: (
             <Tooltip label={t("listView.infinite")} withArrow>
-              <Center aria-label={t("listView.infinite")}>
-                <IconLayoutGrid size={22} stroke={1.75} />
+              <Center>
+                <IconLayoutGrid size={22} stroke={1.75} aria-hidden />
+                <VisuallyHidden>{t("listView.infinite")}</VisuallyHidden>
               </Center>
             </Tooltip>
           ),
@@ -35,8 +36,9 @@ export function ListViewModeToggle(): React.JSX.Element {
           value: "table",
           label: (
             <Tooltip label={t("listView.table")} withArrow>
-              <Center aria-label={t("listView.table")}>
-                <IconTable size={22} stroke={1.75} />
+              <Center>
+                <IconTable size={22} stroke={1.75} aria-hidden />
+                <VisuallyHidden>{t("listView.table")}</VisuallyHidden>
               </Center>
             </Tooltip>
           ),

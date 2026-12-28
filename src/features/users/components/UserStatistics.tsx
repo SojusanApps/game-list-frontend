@@ -1,4 +1,5 @@
 import { Box, Group, SimpleGrid, Stack, Text } from "@mantine/core";
+import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -17,7 +18,7 @@ export default function UserStatistics({ userDetails }: Readonly<UserStatisticsP
   const { t } = useTranslation("users");
   return (
     <Stack gap={32}>
-      <SimpleGrid cols={{ base: 1, md: 4 }} spacing={16}>
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing={16}>
         {/* Status Breakdown Card */}
         <Box
           className={styles.breakdown}
@@ -28,7 +29,7 @@ export default function UserStatistics({ userDetails }: Readonly<UserStatisticsP
             border: "1px solid var(--color-background-300)",
           }}
         >
-          <Stack gap={14}>
+          <Stack gap={0}>
             {[
               {
                 key: GameListStatusEnum.P,
@@ -62,33 +63,39 @@ export default function UserStatistics({ userDetails }: Readonly<UserStatisticsP
               },
             ].map(({ key, label, count }) => {
               return (
-                <Group key={key} justify="space-between" align="center">
+                <Link
+                  key={key}
+                  to="/game-list/$id/$slug"
+                  params={{ id: String(userDetails?.id), slug: userDetails?.slug ?? "" }}
+                  search={{ status: key } as never}
+                  className={styles.statusLink}
+                  aria-label={t("stats.openStatus", { status: label, count })}
+                >
                   <Group gap={10}>
                     <StatusIcon status={key} size={18} neon />
-                    <Text component="span" size="sm" fw={600} c="var(--color-text-500)">
+                    <Text component="span" size="sm" fw={600} c="var(--color-text-600)">
                       {label}
                     </Text>
                   </Group>
                   <Text component="span" size="sm" fw={700} c="var(--color-text-900)">
                     {count}
                   </Text>
-                </Group>
+                </Link>
               );
             })}
           </Stack>
         </Box>
 
         {/* Total Entries Card */}
-        <StatCard label={t("stats.totalEntries")} value={userDetails?.game_list_statistics.total} tone="success" />
+        <StatCard label={t("stats.totalEntries")} value={userDetails?.game_list_statistics.total} />
 
         <StatCard
           label={t("stats.meanScore")}
           value={
             userDetails?.game_list_statistics.mean_score
               ? formatMeanScore(userDetails.game_list_statistics.mean_score)
-              : "0.0"
+              : "–"
           }
-          tone="primary"
         />
       </SimpleGrid>
     </Stack>

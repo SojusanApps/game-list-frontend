@@ -3,8 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { UserDetail } from "@/client";
-import { SafeImage } from "@/components/ui/SafeImage";
 import { TruncatedText } from "@/components/ui/TruncatedText";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 
 import styles from "./CompareUserChip.module.css";
 
@@ -21,11 +21,7 @@ export function CompareUserChip({ userDetails }: Readonly<CompareUserChipProps>)
       className={styles.chip}
     >
       <Box className={styles.avatarWrapper}>
-        <SafeImage
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          src={userDetails.gravatar_url || undefined}
-          alt={t("userAvatarAltNamed", { name: userDetails.username })}
-        />
+        <UserAvatar name={userDetails.username} src={userDetails.gravatar_url} size="fill" />
       </Box>
       <TruncatedText className={styles.username}>{userDetails.username}</TruncatedText>
     </Link>

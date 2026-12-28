@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 
 import { GameReview as GameReviewType, TargetTypeEnum } from "@/client";
-import { SafeImage } from "@/components/ui/SafeImage";
 import { TruncatedText } from "@/components/ui/TruncatedText";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ReportButton } from "@/features/moderation/components/ReportButton";
 import { WarnAndRemoveButton } from "@/features/moderation/components/WarnAndRemoveButton";
 import { formatDisplayDate } from "@/utils/dateUtils";
@@ -57,22 +57,7 @@ function GameReview({ gameReview }: Readonly<GameReviewProps>): React.JSX.Elemen
             params={{ id: String(gameReview.user.id), slug: gameReview.user.slug ?? "" }}
             style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, textDecoration: "none" }}
           >
-            <Box
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: "9999px",
-                overflow: "hidden",
-                boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                flexShrink: 0,
-              }}
-            >
-              <SafeImage
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                src={gameReview?.user.gravatar_url || undefined}
-                alt=""
-              />
-            </Box>
+            <UserAvatar name={gameReview?.user.username} src={gameReview?.user.gravatar_url} size={48} />
             <TruncatedText
               fw={700}
               c="var(--color-text-900)"

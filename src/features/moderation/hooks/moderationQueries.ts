@@ -1,23 +1,27 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ReportCreateWritable, ReportDirectModerateWritable, TargetTypeEnum } from "@/client";
+import { useIsStaff } from "@/features/auth";
 import { useAppMutation } from "@/hooks/useAppMutation";
 import {
   collectionKeys,
   gameListKeys,
   gameReviewKeys,
+  queueCountKeys,
   reportKeys,
   translationSuggestionKeys,
   userKeys,
 } from "@/lib/queryKeys";
+import { fireAndForget } from "@/utils/promiseUtils";
 
 import {
   acceptReport,
   createDirectModerateReport,
   createReport,
-  getReports,
-  ModerationReportsListQuery,
+  getQueueCounts,
+  getReportQueue,
   rejectReport,
+  ReportQueueQuery,
   ReportRejectBody,
 } from "../api/moderation";
 
@@ -37,44 +41,64 @@ const AFFECTED_QUERY_KEYS_BY_TARGET_TYPE: Record<TargetTypeEnum, readonly unknow
   [TargetTypeEnum.USERNAME]: userKeys.all,
 };
 
+/** A decision changes the queue, its count, the content itself and the standing of its author. */
+const invalidateAfterDecision = async (queryClient: QueryClient, targetType: TargetTypeEnum) => {
+  await Promise.all(
+    [reportKeys.all, queueCountKeys.all, userKeys.details(), AFFECTED_QUERY_KEYS_BY_TARGET_TYPE[targetType]].map(
+      queryKey => queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
+};
+
 export const useCreateDirectModerateReport = () => {
   const queryClient = useQueryClient();
 
   return useAppMutation({
     mutationFn: (body: ReportDirectModerateWritable) => createDirectModerateReport(body),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: reportKeys.all });
-      queryClient.invalidateQueries({ queryKey: AFFECTED_QUERY_KEYS_BY_TARGET_TYPE[variables.target_type] });
+      fireAndForget(invalidateAfterDecision(queryClient, variables.target_type));
     },
   });
 };
 
-export const useGetReports = (query?: ModerationReportsListQuery) => {
+/** How many items wait in each review queue. Staff only. */
+export const useGetQueueCounts = () => {
+  const isStaff = useIsStaff();
   return useQuery({
-    queryKey: reportKeys.list(query),
-    queryFn: () => getReports(query),
+    queryKey: queueCountKeys.all,
+    queryFn: getQueueCounts,
+    enabled: isStaff,
+    staleTime: 60_000,
   });
 };
 
+export const useGetReportQueue = (query: ReportQueueQuery) => {
+  return useQuery({
+    queryKey: reportKeys.list(query),
+    queryFn: () => getReportQueue(query),
+    placeholderData: keepPreviousData,
+    // Other admins review too, so the queue is always checked when it is opened.
+    staleTime: 0,
+  });
+};
+
+/** Resolves once the refreshed queue is loaded, so a decided report cannot be decided again. */
 export const useAcceptReport = () => {
   const queryClient = useQueryClient();
 
   return useAppMutation({
     mutationFn: (id: number) => acceptReport(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: reportKeys.all });
-    },
+    onSuccess: report => invalidateAfterDecision(queryClient, report.target_type),
   });
 };
 
+/** Resolves once the refreshed queue is loaded, so a decided report cannot be decided again. */
 export const useRejectReport = () => {
   const queryClient = useQueryClient();
 
   return useAppMutation({
     mutationFn: (variables: { id: number } & ReportRejectBody) =>
       rejectReport(variables.id, { rejection_reason: variables.rejection_reason }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: reportKeys.all });
-    },
+    onSuccess: report => invalidateAfterDecision(queryClient, report.target_type),
   });
 };

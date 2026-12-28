@@ -36,7 +36,7 @@
 }
 
 .active .count {
-  background: color-mix(in srgb, var(--mantine-color-primary-contrast) 20%, transparent);
+  background: color-mix(in srgb, var(--mantine-color-primary-contrast) 12%, transparent);
   color: var(--mantine-color-primary-contrast);
 }
 

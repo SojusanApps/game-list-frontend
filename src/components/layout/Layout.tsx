@@ -41,7 +41,7 @@ const Layout = (): React.JSX.Element => {
     [router],
   );
   return (
-    <Box style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <Box className={styles.root}>
       <Text component="a" href="#main-content" className={styles.skipLink}>
         {t("skipToContent")}
       </Text>

@@ -128,11 +128,7 @@ export function TranslationSuggestionModal({
       });
       clearDraft();
     } catch {
-      notifications.show({
-        title: t("translationSuggestionModal.errorTitle"),
-        message: t("translationSuggestionModal.errorMessage"),
-        color: "red",
-      });
+      // toast shown by useAppMutation
     }
   };
 

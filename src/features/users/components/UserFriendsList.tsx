@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { UserDetail } from "@/client";
 import { Panel } from "@/components/ui/Panel";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 
 interface UserFriendsListProps {
   userDetails?: UserDetail;
@@ -39,21 +39,7 @@ export default function UserFriendsList({ userDetails }: Readonly<UserFriendsLis
             {userDetails.friends.map(friend => (
               <Tooltip key={friend.id} label={friend.username}>
                 <Link to={"/profile/$id/$slug"} params={{ id: friend.id?.toString() || "", slug: friend.slug || "" }}>
-                  <Box
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: "50%",
-                      overflow: "hidden",
-                      border: "2px solid var(--color-background-300)",
-                    }}
-                  >
-                    <SafeImage
-                      style={{ width: "100%", height: "100%" }}
-                      src={friend.gravatar_url || undefined}
-                      alt={t("friends.avatarAlt", { name: friend.username })}
-                    />
-                  </Box>
+                  <UserAvatar name={friend.username} src={friend.gravatar_url} size={48} />
                 </Link>
               </Tooltip>
             ))}

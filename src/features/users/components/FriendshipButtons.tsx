@@ -1,4 +1,5 @@
-import { Group } from "@mantine/core";
+import { ActionIcon, Box, Group, Menu } from "@mantine/core";
+import { IconDots, IconUserMinus } from "@tabler/icons-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -6,6 +7,7 @@ import { Friendship, FriendshipRequest } from "@/client";
 import { Button } from "@/components/ui/Button";
 import { useRequireAuth } from "@/features/auth";
 import { useConfirm } from "@/hooks/useConfirm";
+import { fireAndForget } from "@/utils/promiseUtils";
 
 import {
   useSendFriendRequest,
@@ -21,9 +23,16 @@ interface FriendshipButtonsProps {
   userId: number;
   /** The viewed user's username; lets the friendship be looked up directly instead of scanning the first page. */
   username?: string;
+  /** What friends mostly come here for; it takes the main place once the two users are friends. */
+  friendAction: React.ReactNode;
 }
 
-export default function FriendshipButtons({ currentUserId, userId, username }: Readonly<FriendshipButtonsProps>) {
+export default function FriendshipButtons({
+  currentUserId,
+  userId,
+  username,
+  friendAction,
+}: Readonly<FriendshipButtonsProps>) {
   const { t } = useTranslation("users");
   const requireAuth = useRequireAuth();
   const { confirm, confirmModal } = useConfirm();
@@ -107,9 +116,25 @@ export default function FriendshipButtons({ currentUserId, userId, username }: R
   if (isFriend) {
     return (
       <>
-        <Button type="button" onClick={handleUnfriend} variant="destructive" fullWidth>
-          {t("friendship.unfriend")}
-        </Button>
+        <Group gap={8} wrap="nowrap">
+          <Box style={{ flex: 1 }}>{friendAction}</Box>
+          <Menu position="bottom-end" shadow="md">
+            <Menu.Target>
+              <ActionIcon variant="default" size={42} radius="md" aria-label={t("friendship.moreActions")}>
+                <IconDots size={20} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item
+                c="var(--color-danger-text)"
+                leftSection={<IconUserMinus size={16} />}
+                onClick={() => fireAndForget(handleUnfriend())}
+              >
+                {t("friendship.unfriend")}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </Group>
         {confirmModal}
       </>
     );
@@ -118,14 +143,14 @@ export default function FriendshipButtons({ currentUserId, userId, username }: R
   if (incomingRequest) {
     return (
       <Group gap={8} w="100%" wrap="nowrap">
-        <Button type="button" onClick={handleAccept} variant="success" style={{ flex: 1 }}>
+        <Button type="button" onClick={handleAccept} style={{ flex: 1 }}>
           {t("friendship.accept")}
         </Button>
         <Button
           type="button"
           onClick={handleReject}
           disabled={isIncomingRejected}
-          variant="destructive"
+          variant="outline"
           style={{ flex: 1 }}
         >
           {isIncomingRejected ? t("friendship.rejected") : t("friendship.reject")}

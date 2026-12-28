@@ -17,7 +17,7 @@ interface PageShellProps {
 /** Outer container for a page: vertical rhythm, side gutters and one of three content widths. */
 export function PageShell({ width = "default", children }: Readonly<PageShellProps>): React.JSX.Element {
   return (
-    <Box py={48} px={16} style={{ minHeight: "100vh" }}>
+    <Box py={{ base: 24, md: 48 }} px={16} style={{ minHeight: "100vh" }}>
       <Box maw={MAX_WIDTH[width]} mx="auto">
         {children}
       </Box>

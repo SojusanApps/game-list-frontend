@@ -3,6 +3,7 @@ import {
   GameStoreMappingsAcceptCreateData,
   GameStoreMappingsListData,
   GameStoreMappingsRejectCreateData,
+  StoreMappingBulkReview,
   StoreMappingCreate,
 } from "@/client";
 import { handleApiError } from "@/utils/apiUtils";
@@ -48,6 +49,14 @@ export const rejectStoreMapping = async (path: StoreMappingModerationPath, body?
     body: body as GameStoreMappingsRejectCreateData["body"],
   });
   if (response?.status !== StatusCode.OK) {
+    return await handleApiError(error, response);
+  }
+  return data;
+};
+
+export const bulkReviewStoreMappings = async (body: StoreMappingBulkReview) => {
+  const { data, error, response } = await GameService.gameStoreMappingsBulkReviewCreate({ body });
+  if (response?.status !== StatusCode.OK || !data) {
     return await handleApiError(error, response);
   }
   return data;

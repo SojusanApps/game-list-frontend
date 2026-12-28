@@ -29,7 +29,7 @@ We don't sell your personal data, ever. We share data only with the services nee
 - **Gravatar** (Automattic) — if you use an avatar, your email address is sent directly to Gravatar to manage it.
 - **Steam** — only if you use the optional library-import feature: the Steam Profile ID you enter is sent, via our backend, to Steam's API to fetch your public library.
 - **Sojusan Auth** — handles your login credentials and session; see Section 1.
-- **YouTube** (Google) — game pages show video thumbnails loaded from YouTube's servers, which means your IP address is visible to YouTube when you view them. Videos themselves are embedded via YouTube's privacy-enhanced mode (`youtube-nocookie.com`) and only load after you click to open them; once a video is playing, YouTube may set its own cookies or store data in your browser under its own policy.
+- **YouTube** (Google) — game pages and game previews in the search show video thumbnails loaded from YouTube's servers, which means your IP address is visible to YouTube when you view them. Videos themselves are embedded via YouTube's privacy-enhanced mode (`youtube-nocookie.com`) and only load after you click to open them; once a video is playing, YouTube may set its own cookies or store data in your browser under its own policy.
 
 Some of these providers may process data outside the EU/EEA. Where that's the case, they're responsible for their own legal safeguards for that transfer.
 

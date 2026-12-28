@@ -1,0 +1,12 @@
+/* The form fills the drawer, so its buttons sit at the bottom edge even when the fields are few. */
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
+.body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-bottom: 0;
+}

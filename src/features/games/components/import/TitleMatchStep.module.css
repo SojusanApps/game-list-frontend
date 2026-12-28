@@ -6,9 +6,28 @@
   padding: 32px;
 }
 
-.titleList {
-  max-height: 780px;
-  overflow-y: auto;
+/* Leaves room for the top bar when the card is scrolled into view. */
+.matchCard {
+  scroll-margin-top: 96px;
+}
+
+@media (max-width: 600px) {
+  .matchCard {
+    padding: 20px 16px;
+  }
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.acceptButton {
+  flex-shrink: 0;
+  height: 26px;
+  padding-inline: 8px;
 }
 
 .titleItem {

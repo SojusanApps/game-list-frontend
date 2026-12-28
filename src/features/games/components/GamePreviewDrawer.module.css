@@ -1,0 +1,130 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--color-background-300);
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  color: var(--color-text-900);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 24px 24px;
+  overflow-y: auto;
+}
+
+.summary {
+  color: var(--color-text-700);
+  font-size: 15px;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14px;
+}
+
+.fact dt {
+  color: var(--color-text-600);
+  font-weight: 500;
+}
+
+.fact dd {
+  margin: 0;
+  color: var(--color-text-900);
+}
+
+.baseGame,
+.reviewsLink {
+  color: var(--color-link);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.baseGame:hover,
+.reviewsLink:hover {
+  text-decoration: underline;
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--color-background-300);
+}
+
+.status {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Toasts would cover the buttons and the status menu right after a click on them, so while the footer is on screen they
+   move to the side the drawer leaves free, or above the footer when there is no such side. */
+:global(body):has(.footer) :global(.mantine-Notifications-root)[data-position="bottom-right"] {
+  right: auto;
+  left: var(--mantine-spacing-md);
+}
+
+@media (max-width: 75em) {
+  :global(body):has(.footer) :global(.mantine-Notifications-root)[data-position="bottom-right"] {
+    right: var(--mantine-spacing-md);
+    bottom: 80px;
+    left: auto;
+  }
+}
+
+@media (max-width: 36em) {
+  :global(body):has(.footer) :global(.mantine-Notifications-root)[data-position="bottom-right"] {
+    bottom: 128px;
+  }
+
+  /* The status gets a row of its own; next to the other buttons its name would be cut off. */
+  .footer {
+    flex-wrap: wrap;
+  }
+
+  .status {
+    flex-basis: 100%;
+  }
+
+  .pageLink {
+    flex: 1;
+  }
+
+  .fact {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+}

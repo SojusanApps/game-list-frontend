@@ -8,5 +8,8 @@ Disallow: /import
 Disallow: /game-list/compare/
 # Faceted/filtered URLs (e.g. /search?ordering=...) are duplicates of their canonical page.
 Disallow: /*?
+# The pages load their data from the API with query strings; crawlers need it to render them.
+# The longest matching rule wins, so this overrides the one above.
+Allow: /api/
 
 Sitemap: https://gamelist.sojusan.pl/sitemap.xml

@@ -52,14 +52,15 @@ export default function GameDetailsRelatedTab({ gameDetails }: Readonly<GameDeta
     { title: t("related.ports"), games: gameDetails?.ports },
   ];
 
-  const hasAnyList = sections.some(section => section.games && section.games.length > 0);
+  const firstFilled = sections.find(section => section.games && section.games.length > 0);
+  const hasAnyList = firstFilled !== undefined;
 
   const renderSection = ({ title, games }: { title: string; games: CompanyGame[] | undefined }) => {
     if (!games || games.length === 0) {
       return null;
     }
     return (
-      <CollapsibleSection key={title} title={title} count={games.length}>
+      <CollapsibleSection key={title} title={title} count={games.length} defaultOpen={title === firstFilled?.title}>
         {renderMode === "table" ? (
           <ClientPaginatedTable
             rows={games}

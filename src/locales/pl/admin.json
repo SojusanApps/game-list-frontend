@@ -1,84 +1,112 @@
 {
   "page": {
     "title": "Panel administratora",
-    "subtitle": "Informacje o systemie i narzędzia administracyjne."
+    "subtitle": "Co czeka na Twoją decyzję.",
+    "pending_one": "sprawa do rozpatrzenia",
+    "pending_few": "sprawy do rozpatrzenia",
+    "pending_many": "spraw do rozpatrzenia",
+    "pending_other": "sprawy do rozpatrzenia",
+    "versions": "API {{api}} · UI {{ui}}"
   },
   "actions": {
-    "title": "Akcje administratora",
-    "translationSuggestions": {
-      "label": "Propozycje tłumaczeń",
-      "description": "Przeglądaj oczekujące propozycje tłumaczeń dla wszystkich gier."
-    },
     "reports": {
       "label": "Zgłoszenia",
       "description": "Przeglądaj oczekujące zgłoszenia dotyczące treści użytkowników i pól profilu."
+    },
+    "translationSuggestions": {
+      "label": "Propozycje tłumaczeń",
+      "description": "Przeglądaj oczekujące propozycje tłumaczeń dla wszystkich gier."
     },
     "storeMappings": {
       "label": "Mapowania sklepów",
       "description": "Przeglądaj, jak użytkownicy dopasowali gry ze sklepów do katalogu, i dodawaj mapowania ręcznie."
     }
   },
+  "queue": {
+    "sections": "Sekcje panelu administratora",
+    "overview": "Przegląd",
+    "pendingCount_one": "{{count}} sprawa do rozpatrzenia",
+    "pendingCount_few": "{{count}} sprawy do rozpatrzenia",
+    "pendingCount_many": "{{count}} spraw do rozpatrzenia",
+    "pendingCount_other": "{{count}} sprawy do rozpatrzenia",
+    "results_one": "{{count}} wynik",
+    "results_few": "{{count}} wyniki",
+    "results_many": "{{count}} wyników",
+    "results_other": "{{count}} wyniki",
+    "status": "Status",
+    "statuses": {
+      "pending": "Oczekujące",
+      "accepted": "Zaakceptowane",
+      "rejected": "Odrzucone",
+      "withdrawn": "Wycofane",
+      "all": "Wszystkie"
+    },
+    "filters": "Filtry",
+    "any": "Dowolne",
+    "findUser": "Wpisz nazwę użytkownika",
+    "findGame": "Wpisz tytuł",
+    "submittedBy": "Dodane przez",
+    "rejectionReason": "Powód: {{reason}}",
+    "allDone": "Wszystko rozpatrzone",
+    "noMatches": "Nic nie pasuje do tych filtrów",
+    "shortcuts": {
+      "move": "następny / poprzedni",
+      "accept": "akceptuj",
+      "reject": "odrzuć",
+      "select": "zaznacz"
+    }
+  },
   "reports": {
     "title": "Zgłoszenia",
     "subtitle": "Przeglądaj i moderuj zgłoszenia dotyczące treści użytkowników i pól profilu.",
-    "statusFilterLabel": "Status",
-    "statusAll": "Wszystkie",
-    "status": {
-      "pending": "Oczekujące",
-      "accepted": "Zaakceptowane",
-      "rejected": "Odrzucone"
-    },
-    "targetTypeFilterLabel": "Typ zgłoszenia",
-    "targetTypeAll": "Wszystkie",
+    "targetTypeFilterLabel": "Typ",
     "sourceFilterLabel": "Źródło",
-    "sourceAll": "Wszystkie",
-    "reportedUserFilterLabel": "ID zgłoszonego użytkownika",
-    "clearFilters": "Wyczyść filtry",
-    "reportedByLabel": "Zgłoszone przez",
-    "reportedUserLabel": "Zgłoszony użytkownik",
-    "reasonLabel": "Powód",
-    "snapshotLabel": "Zgłoszona treść",
+    "reportedUserFilterLabel": "Zgłoszony użytkownik",
     "noSnapshot": "Brak zrzutu tekstu dla tego typu zgłoszenia.",
-    "submittedAtLabel": "Zgłoszono {{date}}",
+    "avatarHidden": "Ten awatar jest już ukryty.",
+    "openTarget": "Otwórz: {{page}}",
+    "openTargetNamed": "Otwórz: {{page}} – {{title}}",
+    "targetPage": {
+      "profile": "profil",
+      "game": "gra",
+      "game_reviews": "recenzje gry",
+      "game_list": "lista gier",
+      "collection": "kolekcja"
+    },
+    "reportCount_one": "{{count}} zgłoszenie",
+    "reportCount_few": "{{count}} zgłoszenia",
+    "reportCount_many": "{{count}} zgłoszeń",
+    "reportCount_other": "{{count}} zgłoszenia",
+    "warnings": "Ostrzeżenia: {{count}}/{{max}}",
+    "banned": "Zbanowany",
     "reviewedByLabel": "Zweryfikowane przez",
-    "reviewedAtLabel": "dnia {{date}}",
-    "acceptButton": "Akceptuj",
-    "rejectButton": "Odrzuć",
-    "confirmAcceptButton": "Potwierdź akceptację",
-    "confirmRejectButton": "Potwierdź odrzucenie",
-    "acceptConfirmText": "Zaakceptować to zgłoszenie? Spowoduje to ukrycie treści i wystawienie ostrzeżenia zgłoszonemu użytkownikowi.",
-    "rejectReasonPlaceholder": "Opcjonalny powód odrzucenia",
-    "cancelButton": "Anuluj",
-    "successTitle": "Sukces",
-    "acceptSuccess": "Zgłoszenie zaakceptowane.",
-    "rejectSuccess": "Zgłoszenie odrzucone.",
-    "errorTitle": "Błąd",
-    "errorMessage": "Coś poszło nie tak. Spróbuj ponownie.",
-    "loading": "Ładowanie...",
-    "empty": "Brak zgłoszeń do przejrzenia."
+    "acceptConfirmText": "Treść zostanie ukryta, a autor dostanie jedno ostrzeżenie. Zamkniesz wszystkie wymienione tu zgłoszenia.",
+    "acceptBans": "To ostrzeżenie {{max}} z {{max}}: konto {{username}} zostanie zbanowane. Bana nie można cofnąć.",
+    "acceptedTitle": "Zgłoszenie zaakceptowane",
+    "acceptedWarnings": "Treść jest ukryta. Ostrzeżenia użytkownika {{username}}: {{count}}/{{max}}.",
+    "acceptedBanned": "Treść jest ukryta, a konto {{username}} zostało zbanowane.",
+    "rejectedTitle": "Zgłoszenie odrzucone",
+    "rejectedMessage": "Treść pozostaje widoczna i nikt nie dostał ostrzeżenia.",
+    "types": {
+      "avatar": "Awatar",
+      "username": "Nazwa użytkownika",
+      "review": "Recenzja",
+      "translation_suggestion": "Propozycja tłumaczenia",
+      "game_list_note": "Notatka na liście gier",
+      "collection": "Kolekcja",
+      "collection_item_note": "Notatka elementu kolekcji"
+    }
   },
   "translationSuggestions": {
     "title": "Propozycje tłumaczeń",
     "subtitle": "Przeglądaj i moderuj propozycje tłumaczeń zgłoszone w całym katalogu.",
-    "statusFilterLabel": "Status",
-    "statusAll": "Wszystkie",
-    "status": {
-      "pending": "Oczekująca",
-      "accepted": "Zaakceptowana",
-      "rejected": "Odrzucona",
-      "withdrawn": "Wycofana"
-    },
-    "gameFilterLabel": "ID gry",
-    "submittedByFilterLabel": "ID użytkownika zgłaszającego",
-    "clearFilters": "Wyczyść filtry",
-    "loading": "Ładowanie...",
-    "empty": "Żadna propozycja tłumaczenia nie pasuje do tych filtrów.",
-    "fieldTitle": "Tytuł",
-    "fieldSummary": "Opis"
+    "gameFilterLabel": "Gra",
+    "fieldFilterLabel": "Pole",
+    "fields": {
+      "title": "Tytuł",
+      "summary": "Opis"
+    }
   },
-  "versions": "Wersje",
-  "apiVersion": "Wersja API",
-  "uiVersion": "Wersja UI",
   "storeMappings": {
     "title": "Mapowania sklepów",
     "subtitle": "Przeglądaj dopasowania gier ze sklepu do gier w katalogu. Zaakceptowanie mapowania czyni je globalnym.",
@@ -92,16 +120,7 @@
     "pickGameTitle": "Wybierz grę",
     "clearGame": "Wyczyść wybraną grę",
     "addButton": "Dodaj mapowanie",
-    "statusFilterLabel": "Status",
     "platformFilterLabel": "Sklep",
-    "storeIdFilterLabel": "Identyfikator w sklepie",
-    "filterAll": "Wszystkie",
-    "clearFilters": "Wyczyść filtry",
-    "status": {
-      "pending": "Oczekujące",
-      "accepted": "Zaakceptowane",
-      "rejected": "Odrzucone"
-    },
     "platform": {
       "steam": "Steam",
       "epic": "Epic Games Store",
@@ -110,19 +129,38 @@
       "nintendo": "Nintendo eShop"
     },
     "storeIdLabel": "Identyfikator: {{id}}",
-    "mappedToLabel": "Zmapowano na",
-    "submittedByLabel": "Dodane przez",
-    "submittedOn": "dnia {{date}}",
-    "rejectionReason": "Powód: {{reason}}",
     "acceptButton": "Zaakceptuj",
     "rejectButton": "Odrzuć",
-    "confirmRejectButton": "Odrzuć mapowanie",
     "cancelButton": "Anuluj",
-    "rejectReasonPlaceholder": "Powód (opcjonalnie)",
-    "loading": "Ładowanie...",
-    "empty": "Brak mapowań do przejrzenia.",
     "notAGame": "To nie jest gra",
     "notAGameField": "To nie jest gra (np. ścieżka dźwiękowa)",
-    "notAGameHint": "Import ją pominie zamiast dodać do listy gier."
+    "notAGameHint": "Import ją pominie zamiast dodać do listy gier.",
+    "searchPlaceholder": "Szukaj po tytule lub identyfikatorze",
+    "sameTitle": "Ten sam tytuł",
+    "matchLabel": "Dopasowanie",
+    "match": {
+      "same": "Ten sam tytuł",
+      "different": "Inny tytuł",
+      "not_a_game": "To nie jest gra"
+    },
+    "addedTitle": "Mapowanie zapisane",
+    "addedMessage": "Działa już we wszystkich importach.",
+    "changedMessage": "„{{title}}” wskazuje teraz u wszystkich na „{{game}}”.",
+    "moreActions": "Więcej akcji: {{title}}",
+    "changeGame": "Wybierz inną grę",
+    "changeGameTitle": "Właściwa gra dla „{{title}}”",
+    "markNotAGame": "Oznacz: to nie jest gra",
+    "select": "Zaznacz: {{title}}",
+    "selectAll": "Zaznacz stronę",
+    "selected": "Zaznaczone: {{count}}",
+    "clearSelection": "Odznacz",
+    "bulkLabel": "Zaznaczone mapowania",
+    "bulkConfirm_one": "Zaakceptować {{count}} mapowanie? Będzie działać u wszystkich.",
+    "bulkConfirm_few": "Zaakceptować {{count}} mapowania? Będą działać u wszystkich.",
+    "bulkConfirm_many": "Zaakceptować {{count}} mapowań? Będą działać u wszystkich.",
+    "bulkConfirm_other": "Zaakceptować {{count}} mapowania? Będą działać u wszystkich.",
+    "bulkAccepted": "Zaakceptowano: {{count}}",
+    "bulkRejected": "Odrzucono: {{count}}",
+    "bulkSkipped": "Pominięto: {{count}}. Były już rozpatrzone albo użytkownicy dopasowali tę samą pozycję ze sklepu do różnych gier."
   }
 }

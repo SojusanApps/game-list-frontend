@@ -1,176 +1,149 @@
-import { Badge, Box, Group, NumberInput, Paper, Select, Skeleton, Stack, Text, Title } from "@mantine/core";
+import { Badge, Group, Select, Stack } from "@mantine/core";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import { FieldEnum, TranslationSuggestion, TranslationSuggestionStatusEnum } from "@/client";
-import { Button } from "@/components/ui/Button";
-import { PageMeta } from "@/components/ui/PageMeta";
-import { PageShell } from "@/components/ui/PageShell";
-import { derivePageCount, LIST_PAGE_SIZE, PaginationControls } from "@/components/ui/PaginatedTable";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { Panel } from "@/components/ui/Panel";
+import { CoverThumb } from "@/features/games/components/CoverThumb";
+import { useGetGamesDetails } from "@/features/games/hooks/gameQueries";
 import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBIntegration";
 import { SuggestionRow } from "@/features/translationSuggestions/components/SuggestionRow";
 import { useGetTranslationSuggestions } from "@/features/translationSuggestions/hooks/translationSuggestionQueries";
-import {
-  buildSuggestionFilters,
-  SuggestionFilterState,
-} from "@/features/translationSuggestions/utils/translationSuggestion";
+import { buildSuggestionFilters } from "@/features/translationSuggestions/utils/translationSuggestion";
+import { useGetUserDetails } from "@/features/users/hooks/userQueries";
+import { useUrlState } from "@/hooks/useUrlState";
 
-const STATUS_OPTIONS = [
-  TranslationSuggestionStatusEnum.PENDING,
-  TranslationSuggestionStatusEnum.ACCEPTED,
-  TranslationSuggestionStatusEnum.REJECTED,
-  TranslationSuggestionStatusEnum.WITHDRAWN,
-];
+import { AdminPageLayout } from "../components/AdminPageLayout";
+import { GameFilter, UserFilter } from "../components/EntityFilters";
+import { QueueList } from "../components/QueueList";
+import { QueueToolbar } from "../components/QueueToolbar";
+import { useStatusFilter } from "../hooks/useStatusFilter";
+
+interface SuggestionsSearch {
+  status?: TranslationSuggestionStatusEnum | "all";
+  field?: FieldEnum;
+  game?: number;
+  user?: number;
+  page?: number;
+}
 
 function GameSuggestionCard({ suggestion }: Readonly<{ suggestion: TranslationSuggestion }>): React.JSX.Element {
   const { t } = useTranslation("admin");
   const { game } = suggestion;
-  const coverUrl = game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_SMALL_90_128) : "";
-  const fieldLabel =
-    suggestion.field === FieldEnum.TITLE
-      ? t("translationSuggestions.fieldTitle")
-      : t("translationSuggestions.fieldSummary");
+  const coverUrl = game.cover_image_id
+    ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_SMALL_90_128)
+    : undefined;
 
   return (
-    <Paper
-      withBorder
-      p={16}
-      radius="md"
-      style={{ background: "var(--color-background-100)", borderColor: "var(--color-background-200)" }}
-    >
-      <Group align="flex-start" gap={16} wrap="nowrap">
-        <Link to="/game/$id/$slug" params={{ id: game.id.toString(), slug: game.slug || "" }} style={{ flexShrink: 0 }}>
-          <Box style={{ width: 64, height: 91, borderRadius: 6, overflow: "hidden" }}>
-            <SafeImage
-              src={coverUrl || undefined}
-              alt={game.title}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          </Box>
-        </Link>
-        <Stack gap={8} style={{ flex: 1, minWidth: 0 }}>
-          <Group gap={8} align="center" wrap="wrap">
+    <Panel p={16}>
+      <Stack gap={12}>
+        <Group gap={12} wrap="nowrap">
+          <CoverThumb src={coverUrl} alt="" width={40} height={56} />
+          <Group gap={8}>
             <Link
               to="/game/$id/$slug"
               params={{ id: game.id.toString(), slug: game.slug || "" }}
-              style={{ fontWeight: 700, color: "var(--color-text-900)", textDecoration: "none" }}
+              style={{ fontWeight: 700, color: "var(--color-text-900)" }}
             >
               {game.title}
             </Link>
-            <Badge variant="light">{fieldLabel}</Badge>
+            <Badge variant="light">{t(`translationSuggestions.fields.${suggestion.field}`)}</Badge>
           </Group>
-          <SuggestionRow suggestion={suggestion} />
-        </Stack>
-      </Group>
-    </Paper>
+        </Group>
+        <SuggestionRow suggestion={suggestion} />
+      </Stack>
+    </Panel>
   );
 }
 
 export default function AdminTranslationSuggestionsPage(): React.JSX.Element {
   const { t } = useTranslation("admin");
-  const [page, setPage] = React.useState(1);
-  const [status, setStatus] = React.useState<TranslationSuggestionStatusEnum | "all">(
-    TranslationSuggestionStatusEnum.PENDING,
+  const { search, update } = useUrlState();
+  const { field, game, user, page = 1, ...rest }: SuggestionsSearch = search;
+  const { status, statusOptions, onStatusChange } = useStatusFilter(rest.status, { withWithdrawn: true });
+  const { data: submitter } = useGetUserDetails(user);
+  const { data: filteredGame } = useGetGamesDetails(game);
+
+  const query = useGetTranslationSuggestions(
+    buildSuggestionFilters({
+      status: status as SuggestionsSearch["status"],
+      field,
+      game,
+      submittedBy: user,
+      page,
+    }),
+    // Other admins review too, so the queue is always checked when it is opened.
+    { placeholderData: keepPreviousData, staleTime: 0 },
   );
-  const [game, setGame] = React.useState<number | undefined>();
-  const [submittedBy, setSubmittedBy] = React.useState<number | undefined>();
 
-  const filterState: SuggestionFilterState = { status, game, submittedBy, page };
-  const query = buildSuggestionFilters(filterState);
-
-  const { data, isLoading, isFetching } = useGetTranslationSuggestions(query);
-  const suggestions = data?.results ?? [];
-  const totalPages = derivePageCount({ count: data?.count, pageSize: LIST_PAGE_SIZE, page });
-
-  const isFiltered =
-    status !== TranslationSuggestionStatusEnum.PENDING || game !== undefined || submittedBy !== undefined;
-
-  const clearFilters = () => {
-    setStatus(TranslationSuggestionStatusEnum.PENDING);
-    setGame(undefined);
-    setSubmittedBy(undefined);
-    setPage(1);
-  };
+  const chips = [
+    field && {
+      key: "field",
+      name: t("translationSuggestions.fieldFilterLabel"),
+      label: `${t("translationSuggestions.fieldFilterLabel")}: ${t(`translationSuggestions.fields.${field}`)}`,
+    },
+    game && {
+      key: "game",
+      name: t("translationSuggestions.gameFilterLabel"),
+      label: `${t("translationSuggestions.gameFilterLabel")}: ${filteredGame?.title ?? `#${game}`}`,
+    },
+    user && {
+      key: "user",
+      name: t("queue.submittedBy"),
+      label: `${t("queue.submittedBy")}: ${submitter?.username ?? `#${user}`}`,
+    },
+  ].filter(chip => !!chip);
 
   return (
-    <PageShell width="default">
-      <Stack gap={24}>
-        <PageMeta title={t("translationSuggestions.title")} noindex />
-        <Stack gap={8}>
-          <Title order={1} size="h2">
-            {t("translationSuggestions.title")}
-          </Title>
-          <Text c="dimmed">{t("translationSuggestions.subtitle")}</Text>
-        </Stack>
-
-        <Group gap={16} align="flex-end" wrap="wrap">
-          <Select
-            label={t("translationSuggestions.statusFilterLabel")}
-            value={status}
-            onChange={value => {
-              setStatus((value as TranslationSuggestionStatusEnum | "all" | null) ?? "all");
-              setPage(1);
-            }}
-            data={[
-              { value: "all", label: t("translationSuggestions.statusAll") },
-              ...STATUS_OPTIONS.map(option => ({
-                value: option,
-                label: t(`translationSuggestions.status.${option}`),
-              })),
-            ]}
-            allowDeselect={false}
-            style={{ width: 200 }}
-          />
-          <NumberInput
-            label={t("translationSuggestions.gameFilterLabel")}
-            value={game}
-            onChange={value => {
-              setGame(typeof value === "number" ? value : undefined);
-              setPage(1);
-            }}
-            min={1}
-            style={{ width: 160 }}
-          />
-          <NumberInput
-            label={t("translationSuggestions.submittedByFilterLabel")}
-            value={submittedBy}
-            onChange={value => {
-              setSubmittedBy(typeof value === "number" ? value : undefined);
-              setPage(1);
-            }}
-            min={1}
-            style={{ width: 160 }}
-          />
-          {isFiltered && (
-            <Button variant="ghost" onClick={clearFilters}>
-              {t("translationSuggestions.clearFilters")}
-            </Button>
-          )}
-        </Group>
-
-        {isLoading ? (
-          <Skeleton h={200} radius="md" />
-        ) : (
-          <Stack gap={16}>
-            {isFetching && (
-              <Text c="dimmed" fz="xs">
-                {t("translationSuggestions.loading")}
-              </Text>
-            )}
-            {suggestions.length === 0 ? (
-              <Text c="dimmed" fs="italic">
-                {t("translationSuggestions.empty")}
-              </Text>
-            ) : (
-              suggestions.map(suggestion => <GameSuggestionCard key={suggestion.id} suggestion={suggestion} />)
-            )}
-          </Stack>
-        )}
-
-        <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} />
-      </Stack>
-    </PageShell>
+    <AdminPageLayout title={t("translationSuggestions.title")} subtitle={t("translationSuggestions.subtitle")}>
+      <QueueToolbar
+        status={status}
+        statusOptions={statusOptions}
+        onStatusChange={onStatusChange}
+        chips={chips}
+        onRemoveChip={key => update({ [key]: undefined })}
+        onClearFilters={() => update({ field: undefined, game: undefined, user: undefined })}
+        filters={
+          <>
+            <Select
+              label={t("translationSuggestions.fieldFilterLabel")}
+              placeholder={t("queue.any")}
+              value={field ?? null}
+              onChange={value => update({ field: value ?? undefined })}
+              data={Object.values(FieldEnum).map(value => ({
+                value,
+                label: t(`translationSuggestions.fields.${value}`),
+              }))}
+              clearable
+              w={{ base: "100%", xs: 220 }}
+            />
+            <GameFilter
+              label={t("translationSuggestions.gameFilterLabel")}
+              placeholder={t("queue.findGame")}
+              value={game}
+              onChange={id => update({ game: id })}
+            />
+            <UserFilter
+              label={t("queue.submittedBy")}
+              placeholder={t("queue.findUser")}
+              value={user}
+              onChange={id => update({ user: id })}
+            />
+          </>
+        }
+      />
+      <QueueList
+        query={query}
+        page={page}
+        renderItem={suggestion => <GameSuggestionCard suggestion={suggestion} />}
+        emptyTitle={
+          status === TranslationSuggestionStatusEnum.PENDING && chips.length === 0
+            ? t("queue.allDone")
+            : t("queue.noMatches")
+        }
+      />
+    </AdminPageLayout>
   );
 }

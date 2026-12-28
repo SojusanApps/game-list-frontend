@@ -1,5 +1,18 @@
-import { Box, Center, Group, Loader, NumberInput, Pagination, ScrollArea, Skeleton, Table, Text } from "@mantine/core";
+import {
+  Box,
+  Center,
+  Group,
+  Loader,
+  NumberInput,
+  Pagination,
+  ScrollArea,
+  Skeleton,
+  Table,
+  Text,
+  UnstyledButton,
+} from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
+import { IconArrowDown, IconArrowsSort, IconArrowUp } from "@tabler/icons-react";
 import { type ColumnDef, flexRender, tableFeatures, useTable } from "@tanstack/react-table";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +20,8 @@ import { useTranslation } from "react-i18next";
 import { useResettableState } from "@/hooks/useResettableState";
 
 import { Button } from "./Button";
+
+import styles from "./PaginatedTable.module.css";
 
 export const paginatedTableFeatures = tableFeatures({});
 export type PaginatedTableFeatures = typeof paginatedTableFeatures;
@@ -159,6 +174,47 @@ export function PaginationControls({
   );
 }
 
+/** Header sorting: the `ordering` values each sortable column switches between, keyed by column id. */
+export interface TableSorting {
+  /** The `ordering` value in effect. */
+  value: string | undefined;
+  onChange: (value: string) => void;
+  /** The first value of a pair is the one the first click applies. */
+  columns: Readonly<Record<string, readonly [string, string]>>;
+}
+
+/** Direction of the column the table is sorted by; undefined for the other columns. */
+function getSortDirection(sorting: TableSorting | undefined, columnId: string): "ascending" | "descending" | undefined {
+  if (!sorting?.value || !sorting.columns[columnId]?.includes(sorting.value)) {
+    return undefined;
+  }
+  return sorting.value.startsWith("-") ? "descending" : "ascending";
+}
+
+interface SortableHeaderProps {
+  columnId: string;
+  label: string;
+  sorting: TableSorting;
+}
+
+function SortableHeader({ columnId, label, sorting }: Readonly<SortableHeaderProps>): React.JSX.Element {
+  const { t } = useTranslation("common");
+  const [first, second] = sorting.columns[columnId];
+  const direction = getSortDirection(sorting, columnId);
+  const Icon = direction === "descending" ? IconArrowDown : IconArrowUp;
+  return (
+    <UnstyledButton
+      className={styles.sortButton}
+      data-active={direction !== undefined || undefined}
+      aria-label={t("table.sortBy", { column: label })}
+      onClick={() => sorting.onChange(sorting.value === first ? second : first)}
+    >
+      {label}
+      {direction ? <Icon size={14} aria-hidden /> : <IconArrowsSort size={14} aria-hidden />}
+    </UnstyledButton>
+  );
+}
+
 interface PaginatedTableProps<TData extends Record<string, any>> {
   columns: ColumnDef<PaginatedTableFeatures, TData, any>[];
   data: TData[];
@@ -175,6 +231,7 @@ interface PaginatedTableProps<TData extends Record<string, any>> {
   onRowClick?: (row: TData) => void;
   rowStyle?: (row: TData) => React.CSSProperties | undefined;
   emptyLabel?: string;
+  sorting?: TableSorting;
 }
 
 /**
@@ -197,6 +254,7 @@ export function PaginatedTable<TData extends Record<string, any>>({
   onRowClick,
   rowStyle,
   emptyLabel,
+  sorting,
 }: Readonly<PaginatedTableProps<TData>>): React.JSX.Element {
   const { t } = useTranslation("common");
 
@@ -264,7 +322,8 @@ export function PaginatedTable<TData extends Record<string, any>>({
   };
 
   return (
-    <Box pos="relative">
+    // The margin keeps the first rows clear of the sticky bars when a page change scrolls back up here.
+    <Box pos="relative" style={{ scrollMarginTop: 160 }}>
       {isFetching && !isLoading && <Loader size="sm" style={{ position: "absolute", top: 8, right: 8, zIndex: 2 }} />}
 
       <ScrollArea scrollbars="x" style={{ background: "var(--color-background-100)", borderRadius: 8 }}>
@@ -272,11 +331,18 @@ export function PaginatedTable<TData extends Record<string, any>>({
           <Table.Thead>
             {table.getHeaderGroups().map(headerGroup => (
               <Table.Tr key={headerGroup.id}>
-                {headerGroup.headers.map(header => (
-                  <Table.Th key={header.id}>
-                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                  </Table.Th>
-                ))}
+                {headerGroup.headers.map(header => {
+                  const label = header.column.columnDef.header;
+                  return (
+                    <Table.Th key={header.id} aria-sort={getSortDirection(sorting, header.column.id)}>
+                      {sorting?.columns[header.column.id] && typeof label === "string" ? (
+                        <SortableHeader columnId={header.column.id} label={label} sorting={sorting} />
+                      ) : (
+                        !header.isPlaceholder && flexRender(label, header.getContext())
+                      )}
+                    </Table.Th>
+                  );
+                })}
               </Table.Tr>
             ))}
           </Table.Thead>

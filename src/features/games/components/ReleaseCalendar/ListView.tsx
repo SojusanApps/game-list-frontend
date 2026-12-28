@@ -13,29 +13,29 @@ import { PaginatedTable } from "@/components/ui/PaginatedTable";
 import { VirtualGridList } from "@/components/ui/VirtualGridList";
 import { useResettableState } from "@/hooks/useResettableState";
 import { useListViewStore } from "@/lib/listViewStore";
-import { GRID_VIEWPORT_HEIGHT } from "@/utils/gridLayout";
 
 import { createGameColumns } from "../../components/gameSearchColumns";
 import { useGetGamesInfinite, useGetGamesList } from "../../hooks/gameQueries";
 import { formatISODate, getEndOfMonth } from "../../utils/calendarUtils";
 import IGDBImageSize, { getIGDBImageURL } from "../../utils/IGDBIntegration";
 
-export default function ListView(): React.JSX.Element {
+export default function ListView({ onlyMine }: Readonly<{ onlyMine: boolean }>): React.JSX.Element {
   const { t } = useTranslation("games");
   const navigate = useNavigate();
   const renderMode = useListViewStore(state => state.mode);
 
   const [dateAfter, setDateAfter] = React.useState<string | null>(() => formatISODate(new Date()));
   const [dateBefore, setDateBefore] = React.useState<string | null>(() => formatISODate(getEndOfMonth(new Date())));
-  // Any change to the date range restarts pagination.
-  const [page, setPage] = useResettableState(1, [dateAfter, dateBefore]);
+  // Any change to the filters restarts pagination.
+  const [page, setPage] = useResettableState(1, [dateAfter, dateBefore, onlyMine]);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, refetch } = useGetGamesInfinite(
     {
       // @ts-expect-error generated type doesn't support comma-separated sort values, but API requires them
-      ordering: ["release_date,-popularity"],
+      ordering: ["release_date,popularity"],
       release_date_after: dateAfter ?? undefined,
       release_date_before: dateBefore ?? undefined,
+      tracked: onlyMine || undefined,
     },
     { enabled: renderMode === "infinite" },
   );
@@ -43,9 +43,10 @@ export default function ListView(): React.JSX.Element {
   const tableQuery = useGetGamesList(
     {
       // @ts-expect-error generated type doesn't support comma-separated sort values, but API requires them
-      ordering: ["release_date,-popularity"],
+      ordering: ["release_date,popularity"],
       release_date_after: dateAfter ?? undefined,
       release_date_before: dateBefore ?? undefined,
+      tracked: onlyMine || undefined,
       page,
     },
     { enabled: renderMode === "table", placeholderData: keepPreviousData },
@@ -98,9 +99,6 @@ export default function ListView(): React.JSX.Element {
           }
         }}
         columnCount={5}
-        rowHeight={320}
-        gap={16}
-        style={{ height: GRID_VIEWPORT_HEIGHT }}
         renderItem={(game: GameSimpleList) => (
           <ItemOverlay
             key={game.id}
@@ -114,7 +112,6 @@ export default function ListView(): React.JSX.Element {
             releaseDate={game.release_date ?? null}
             showFullReleaseDate={true}
             rating={game.average_score}
-            status={game.game_status}
           />
         )}
       />
@@ -122,7 +119,7 @@ export default function ListView(): React.JSX.Element {
   };
 
   return (
-    <Stack gap={48}>
+    <Stack gap={24}>
       <Group justify="space-between" align="flex-end">
         <Group>
           <DateInput

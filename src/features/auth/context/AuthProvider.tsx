@@ -16,7 +16,9 @@ function notifyLoginUnavailable(): void {
  * initialised) becomes a rejection like any other login failure.
  */
 async function startLogin(redirectTo?: string): Promise<void> {
-  await keycloak.login({ redirectUri: `${globalThis.location.origin}${redirectTo ?? globalThis.location.pathname}` });
+  const { origin, pathname, search } = globalThis.location;
+  // With the search string, so people come back to the same results, filters and open preview.
+  await keycloak.login({ redirectUri: `${origin}${redirectTo ?? pathname + search}` });
 }
 
 export interface AuthContextType {

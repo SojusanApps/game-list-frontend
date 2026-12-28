@@ -15,6 +15,7 @@ import { GameReviewModal } from "../components/GameReviewModal";
 import GameStatistics from "../components/GameStatistics";
 import RecommendationSummaryBar from "../components/RecommendationSummaryBar";
 import ReviewLanguageFilter from "../components/ReviewLanguageFilter";
+import { useGetGameReviewsList } from "../hooks/gameQueries";
 import type { ReviewLanguageFilter as ReviewLanguageFilterValue } from "../utils/reviewLanguage";
 
 import styles from "./GameDetailsMainTab.module.css";
@@ -51,6 +52,14 @@ export default function GameDetailsMainTab({
     () => (gameReviewItems?.results ?? []).filter(r => r.id !== userReview?.id),
     [gameReviewItems?.results, userReview?.id],
   );
+
+  // With nothing in the chosen language, find out whether there is something to offer in the others.
+  const isEmptyInLanguage = reviewLanguageFilter !== "all" && gameReviewItems?.count === 0 && !userReview;
+  const { data: allReviews } = useGetGameReviewsList(
+    { game: String(gameDetails?.id) },
+    { enabled: isEmptyInLanguage && !!gameDetails?.id },
+  );
+  const otherLanguagesCount = isEmptyInLanguage ? (allReviews?.count ?? 0) : 0;
 
   const slotsForOthers = userReview ? REVIEWS_PREVIEW_COUNT - 1 : REVIEWS_PREVIEW_COUNT;
   const previewReviews = [...(userReview ? [userReview] : []), ...otherReviews.slice(0, slotsForOthers)];
@@ -137,9 +146,18 @@ export default function GameDetailsMainTab({
             </>
           ) : (
             !isGameReviewsLoading && (
-              <Text c="dimmed" fs="italic">
-                {reviewLanguageFilter === "all" ? t("review.noReviews") : t("review.noReviewsInLanguage")}
-              </Text>
+              <Group gap={8}>
+                <Text c="dimmed">
+                  {reviewLanguageFilter === "all" || otherLanguagesCount === 0
+                    ? t("review.noReviews")
+                    : t(`review.noReviewsIn.${reviewLanguageFilter}`)}
+                </Text>
+                {reviewLanguageFilter !== "all" && otherLanguagesCount > 0 && (
+                  <Button size="sm" variant="light" onClick={() => onReviewLanguageFilterChange("all")}>
+                    {t("review.showOtherLanguages", { count: otherLanguagesCount })}
+                  </Button>
+                )}
+              </Group>
             )
           )}
         </Stack>

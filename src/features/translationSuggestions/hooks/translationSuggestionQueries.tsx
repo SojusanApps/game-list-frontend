@@ -1,8 +1,12 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryKey, useQuery, useQueryClient, UseQueryOptions } from "@tanstack/react-query";
 
-import { TranslationSuggestionCreateWritable } from "@/client";
+import {
+  PaginatedTranslationSuggestionList,
+  TranslationSuggestionAccept,
+  TranslationSuggestionCreateWritable,
+} from "@/client";
 import { useAppMutation } from "@/hooks/useAppMutation";
-import { translationSuggestionKeys, gameKeys } from "@/lib/queryKeys";
+import { translationSuggestionKeys, gameKeys, queueCountKeys } from "@/lib/queryKeys";
 
 import {
   getTranslationSuggestions,
@@ -16,9 +20,17 @@ import {
   TranslationSuggestionRejectBody,
 } from "../api/translationSuggestion";
 
+/** Awaited by the review mutations, so they stay pending until the refreshed list is loaded. */
+const refreshAfterReview = (queryClient: QueryClient, ...otherKeys: QueryKey[]) =>
+  Promise.all(
+    [translationSuggestionKeys.all, queueCountKeys.all, ...otherKeys].map(queryKey =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
+
 export const useGetTranslationSuggestions = (
   query?: TranslationSuggestionListQuery,
-  options?: { enabled?: boolean },
+  options?: Pick<UseQueryOptions<PaginatedTranslationSuggestionList>, "enabled" | "placeholderData" | "staleTime">,
 ) => {
   return useQuery({
     queryKey: translationSuggestionKeys.list(query),
@@ -53,12 +65,9 @@ export const useAcceptTranslationSuggestion = () => {
   const queryClient = useQueryClient();
 
   return useAppMutation({
-    mutationFn: (variables: TranslationSuggestionModerationPath & { gameId: number }) =>
-      acceptTranslationSuggestion({ id: variables.id }),
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: translationSuggestionKeys.all });
-      queryClient.invalidateQueries({ queryKey: gameKeys.detail(variables.gameId) });
-    },
+    mutationFn: (variables: TranslationSuggestionModerationPath & TranslationSuggestionAccept & { gameId: number }) =>
+      acceptTranslationSuggestion({ id: variables.id }, { proposed_value: variables.proposed_value }),
+    onSuccess: (_data, variables) => refreshAfterReview(queryClient, gameKeys.detail(variables.gameId)),
   });
 };
 
@@ -68,8 +77,6 @@ export const useRejectTranslationSuggestion = () => {
   return useAppMutation({
     mutationFn: (variables: TranslationSuggestionModerationPath & TranslationSuggestionRejectBody) =>
       rejectTranslationSuggestion({ id: variables.id }, { rejection_reason: variables.rejection_reason }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: translationSuggestionKeys.all });
-    },
+    onSuccess: () => refreshAfterReview(queryClient),
   });
 };

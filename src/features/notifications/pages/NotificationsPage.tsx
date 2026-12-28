@@ -1,5 +1,4 @@
 import { Loader, Group, SegmentedControl, Select } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
 import { IconTrash, IconCheck } from "@tabler/icons-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +7,6 @@ import { Notification } from "@/client";
 import { Button } from "@/components/ui/Button";
 import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell, PageTitle } from "@/components/ui/PageShell";
-import { LIST_PAGE_SIZE, PaginatedTable } from "@/components/ui/PaginatedTable";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useUrlState } from "@/hooks/useUrlState";
 
@@ -20,7 +18,6 @@ import {
   useDeleteAllReadNotifications,
 } from "../hooks/notificationQueries";
 import { NotificationList } from "./NotificationList";
-import { createNotificationColumns } from "./NotificationsPage.columns";
 
 export default function NotificationsPage(): React.JSX.Element {
   const { t } = useTranslation("notifications");
@@ -48,7 +45,6 @@ export default function NotificationsPage(): React.JSX.Element {
     queryParams.level = levelFilter;
   }
 
-  const isMobile = useMediaQuery("(max-width: 48em)");
   const { confirm, confirmModal } = useConfirm();
   const { data: notificationsData, isLoading, isFetching } = useGetNotifications(queryParams);
   const { mutate: markAsRead } = useMarkNotificationAsRead();
@@ -58,12 +54,9 @@ export default function NotificationsPage(): React.JSX.Element {
 
   const notifications = notificationsData?.results ?? [];
 
-  const handleMarkAsRead = React.useCallback(
-    (id: number) => {
-      markAsRead({ id });
-    },
-    [markAsRead],
-  );
+  const handleMarkAsRead = (id: number) => {
+    markAsRead({ id });
+  };
 
   const handleMarkAllRead = async () => {
     if (await confirm({ title: t("page.markAllRead"), message: t("page.confirmMarkAll") })) {
@@ -71,25 +64,17 @@ export default function NotificationsPage(): React.JSX.Element {
     }
   };
 
-  const handleDeleteOne = React.useCallback(
-    async (id: number) => {
-      if (await confirm({ title: t("page.tooltipDelete"), message: t("page.confirmDelete"), isDestructive: true })) {
-        deleteOne({ id });
-      }
-    },
-    [t, confirm, deleteOne],
-  );
+  const handleDeleteOne = async (id: number) => {
+    if (await confirm({ title: t("page.tooltipDelete"), message: t("page.confirmDelete"), isDestructive: true })) {
+      deleteOne({ id });
+    }
+  };
 
   const handleDeleteAllRead = async () => {
     if (await confirm({ title: t("page.deleteAllRead"), message: t("page.confirmDeleteAll"), isDestructive: true })) {
       deleteAllRead();
     }
   };
-
-  const columns = React.useMemo(
-    () => createNotificationColumns({ t, onMarkAsRead: handleMarkAsRead, onDelete: handleDeleteOne }),
-    [t, handleMarkAsRead, handleDeleteOne],
-  );
 
   const hasUnread = notifications.some((n: Notification) => n.unread);
   const hasRead = notifications.some((n: Notification) => !n.unread);
@@ -175,35 +160,15 @@ export default function NotificationsPage(): React.JSX.Element {
         )}
       </Group>
 
-      {isMobile ? (
-        <NotificationList
-          notifications={notifications}
-          count={notificationsData?.count ?? 0}
-          page={page}
-          onPageChange={setPage}
-          isLoading={isLoading}
-          onMarkAsRead={handleMarkAsRead}
-          onDelete={handleDeleteOne}
-        />
-      ) : (
-        <PaginatedTable
-          columns={columns}
-          data={notifications}
-          count={notificationsData?.count ?? 0}
-          page={page}
-          onPageChange={setPage}
-          pageSize={LIST_PAGE_SIZE}
-          getRowId={(row: Notification) => row.id.toString()}
-          isLoading={isLoading}
-          isFetching={isFetching}
-          emptyLabel={t("page.noNotifications")}
-          rowStyle={(row: Notification) =>
-            row.unread
-              ? { background: "var(--color-row-highlight-bg)", color: "var(--color-row-highlight-text)" }
-              : undefined
-          }
-        />
-      )}
+      <NotificationList
+        notifications={notifications}
+        count={notificationsData?.count ?? 0}
+        page={page}
+        onPageChange={setPage}
+        isLoading={isLoading}
+        onMarkAsRead={handleMarkAsRead}
+        onDelete={handleDeleteOne}
+      />
     </PageShell>
   );
 }

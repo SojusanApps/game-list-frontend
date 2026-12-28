@@ -1,13 +1,15 @@
-import { Group, Stack, Box, UnstyledButton, Tooltip, VisuallyHidden } from "@mantine/core";
+import { Stack, Box, UnstyledButton, Tooltip, VisuallyHidden } from "@mantine/core";
 import { IconUserOff } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import { ScoreBadge } from "@/features/games/components/ScoreBadge";
-import { getStatusConfig } from "@/features/games/utils/statusConfig";
+import { StatusChip } from "@/features/games/components/StatusChip";
+import { getGameTypeBadge } from "@/features/games/utils/gameType";
 import { cn } from "@/utils/cn";
 import { formatDisplayDate } from "@/utils/dateUtils";
+import { handlePreviewClick } from "@/utils/previewClick";
 import { hasScore } from "@/utils/ratingUtils";
 
 import { SafeImage } from "./SafeImage";
@@ -22,17 +24,29 @@ type ItemOverlayProps = {
   itemPageUrl?: string;
   /** Click handler used when `itemPageUrl` is omitted (selection-style cards). */
   onClick?: () => void;
+  /**
+   * For cards with `itemPageUrl`: a plain click calls this (to open a preview or an edit window) instead of opening the
+   * page. The card stays a link, so Ctrl/Cmd-click, middle-click and "open in a new tab" still lead to the page.
+   */
+  onPreview?: () => void;
   /** For selection-style cards: Ctrl/Cmd-click or middle-click opens this URL in a new tab instead of selecting. */
   newTabUrl?: string;
   itemCoverUrl?: string | null;
+  /** Shown instead of the cover image, e.g. a user's avatar. */
+  coverSlot?: React.ReactNode;
   name: string;
   variant?: "cover" | "logo";
+  /** The type name from the API; only shown when the game is not a regular main game. */
   gameType?: string | null;
   releaseDate?: string | null;
+  /** Line under the title, replacing the release year. */
+  meta?: string | null;
   rating?: number | null;
   status?: string | null;
   showFullReleaseDate?: boolean;
-  /** Always-visible overlay content (badges). */
+  /** Small markers stacked in the top-left corner, under the score. */
+  markers?: React.ReactNode;
+  /** Always-visible overlay content that positions itself, e.g. the status control in the top-right corner. */
   actionSlot?: React.ReactNode;
   /** Controls revealed on hover and keyboard focus (always visible on touch) — e.g. quick actions. */
   revealedActionSlot?: React.ReactNode;
@@ -47,20 +61,25 @@ function ItemOverlay({
   name = "Name Placeholder",
   itemPageUrl,
   onClick,
+  onPreview,
   newTabUrl,
   itemCoverUrl,
+  coverSlot,
   variant = "cover",
   gameType,
   releaseDate,
+  meta,
   rating,
   status,
   showFullReleaseDate = false,
+  markers,
   actionSlot,
   revealedActionSlot,
   isInactive = false,
 }: Readonly<ItemOverlayProps>): React.JSX.Element {
-  const { t } = useTranslation("common"); // also subscribes to language changes so status ribbon label re-renders
+  const { t } = useTranslation("common"); // also subscribes to language changes so status and type labels re-renders
   const isLogo = variant === "logo";
+  const typeBadge = getGameTypeBadge(gameType);
 
   const releaseDisplay = React.useMemo(() => {
     if (!releaseDate) {
@@ -94,28 +113,22 @@ function ItemOverlay({
           inset: 0,
         }}
       >
-        <SafeImage
-          containerStyle={{ width: "100%", height: "100%" }}
-          src={itemCoverUrl || undefined}
-          alt={name}
-          loading="lazy"
-          objectFit={isLogo ? "contain" : "cover"}
-        />
+        {coverSlot ?? (
+          <SafeImage
+            containerStyle={{ width: "100%", height: "100%" }}
+            src={itemCoverUrl || undefined}
+            alt={name}
+            loading="lazy"
+            objectFit={isLogo ? "contain" : "cover"}
+          />
+        )}
       </Box>
 
-      {/* Top Badges (Floating Chips) & Right Ribbon */}
       {hasScore(rating) && <ScoreBadge score={rating} className={styles.scoreBadge} />}
 
-      {status && getStatusConfig(status) && (
-        <Box
-          className={styles.statusRibbon}
-          style={{
-            background: getStatusConfig(status)?.badgeStyle.background,
-            color: getStatusConfig(status)?.badgeStyle.color,
-            border: `1px solid ${getStatusConfig(status)?.badgeStyle.borderColor || "transparent"}`,
-          }}
-        >
-          {getStatusConfig(status)?.label}
+      {status && (
+        <Box className={styles.statusLabel}>
+          <StatusChip status={status} />
         </Box>
       )}
 
@@ -142,24 +155,7 @@ function ItemOverlay({
         }}
       >
         <Stack gap={6}>
-          {gameType && (
-            <Box
-              component="span"
-              style={{
-                background: "var(--mantine-color-primary-filled)",
-                color: "var(--mantine-color-primary-contrast)",
-                fontSize: "12px",
-                padding: "2px 8px",
-                borderRadius: "6px",
-                fontWeight: 800,
-                border: "1px solid rgba(255,255,255,0.1)",
-                width: "fit-content",
-                marginBottom: "2px",
-              }}
-            >
-              {gameType}
-            </Box>
-          )}
+          {typeBadge && <span className={styles.typeBadge}>{typeBadge}</span>}
           <TruncatedText
             span
             lineClamp={2}
@@ -170,46 +166,16 @@ function ItemOverlay({
               color: "white",
               letterSpacing: "-0.025em",
               textShadow: "0 2px 4px rgba(0,0,0,0.5)",
+              // Keeps the end of the title clear of the control revealed in the bottom-right corner.
+              paddingRight: revealedActionSlot ? 32 : undefined,
             }}
           >
             {name}
           </TruncatedText>
 
-          <Group gap={8}>
-            {releaseDisplay && (
-              <Box
-                component="span"
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 900,
-                  color: "rgba(255,255,255,0.75)",
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                }}
-              >
-                {releaseDisplay}
-              </Box>
-            )}
-            <Box
-              style={{
-                height: "1px",
-                flex: 1,
-                background: "rgba(255,255,255,0.1)",
-              }}
-            />
-          </Group>
+          {(meta ?? releaseDisplay) && <span className={styles.meta}>{meta ?? releaseDisplay}</span>}
         </Stack>
       </Box>
-
-      {/* Overlay Lens */}
-      <Box
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "transparent",
-          pointerEvents: "none",
-        }}
-      />
     </>
   );
 
@@ -222,7 +188,12 @@ function ItemOverlay({
       className={cn(styles.card, hasScore(rating) && styles.hasScore, className)}
     >
       {itemPageUrl ? (
-        <Link to={itemPageUrl} style={innerStyle}>
+        <Link
+          to={itemPageUrl}
+          style={innerStyle}
+          aria-haspopup={onPreview && "dialog"}
+          onClick={onPreview && (event => handlePreviewClick(event, onPreview))}
+        >
           {content}
         </Link>
       ) : (
@@ -248,6 +219,7 @@ function ItemOverlay({
           {content}
         </UnstyledButton>
       )}
+      {markers && <Box className={cn(styles.markers, hasScore(rating) && styles.belowScore)}>{markers}</Box>}
       {actionSlot}
       {revealedActionSlot && <Box className={styles.revealedActions}>{revealedActionSlot}</Box>}
     </Box>

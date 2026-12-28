@@ -29,7 +29,7 @@ Nigdy nie sprzedajemy Twoich danych osobowych. Udostępniamy dane wyłącznie po
 - **Gravatar** (Automattic) — jeśli korzystasz z awatara, Twój adres e-mail jest przesyłany bezpośrednio do Gravatara w celu zarządzania nim.
 - **Steam** — wyłącznie jeśli korzystasz z opcjonalnej funkcji importu biblioteki: wprowadzony przez Ciebie identyfikator profilu Steam jest przesyłany, za pośrednictwem naszego backendu, do API Steam w celu pobrania Twojej publicznej biblioteki.
 - **Sojusan Auth** — obsługuje Twoje dane logowania i sesję; patrz punkt 1.
-- **YouTube** (Google) — strony gier wyświetlają miniatury filmów ładowane z serwerów YouTube, co oznacza, że YouTube widzi Twój adres IP podczas ich wyświetlania. Same filmy są osadzane w trybie rozszerzonej prywatności YouTube (`youtube-nocookie.com`) i ładują się dopiero po kliknięciu; gdy film jest odtwarzany, YouTube może zapisywać własne pliki cookie lub dane w Twojej przeglądarce, zgodnie z własną polityką.
+- **YouTube** (Google) — strony gier i podglądy gier w wyszukiwarce wyświetlają miniatury filmów ładowane z serwerów YouTube, co oznacza, że YouTube widzi Twój adres IP podczas ich wyświetlania. Same filmy są osadzane w trybie rozszerzonej prywatności YouTube (`youtube-nocookie.com`) i ładują się dopiero po kliknięciu; gdy film jest odtwarzany, YouTube może zapisywać własne pliki cookie lub dane w Twojej przeglądarce, zgodnie z własną polityką.
 
 Niektórzy z tych dostawców mogą przetwarzać dane poza EOG. W takim przypadku to oni odpowiadają za zapewnienie odpowiednich zabezpieczeń prawnych takiego transferu.
 

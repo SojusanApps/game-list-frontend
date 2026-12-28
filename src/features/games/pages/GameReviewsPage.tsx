@@ -149,7 +149,7 @@ export default function GameReviewsPage(): React.JSX.Element {
           )}
           {!isLoading && !userReview && otherReviews.length === 0 && (
             <Text c="dimmed" fs="italic">
-              {languageFilter === "all" ? t("review.noReviews") : t("review.noReviewsInLanguage")}
+              {languageFilter === "all" ? t("review.noReviews") : t(`review.noReviewsIn.${languageFilter}`)}
             </Text>
           )}
           {!isLoading && otherReviews.map(gameReview => <GameReview key={gameReview.id} gameReview={gameReview} />)}

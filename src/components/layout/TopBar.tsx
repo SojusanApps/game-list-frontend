@@ -7,12 +7,22 @@ import {
   Burger,
   ActionIcon,
   Modal,
+  Popover,
   Drawer,
   Stack,
   useComputedColorScheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconChevronDown, IconUserCircle, IconSettings, IconLogout, IconShield, IconSearch } from "@tabler/icons-react";
+import {
+  IconChevronDown,
+  IconUserCircle,
+  IconSettings,
+  IconLogout,
+  IconShield,
+  IconSearch,
+  IconUpload,
+  IconAdjustments,
+} from "@tabler/icons-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -20,7 +30,9 @@ import { useTranslation } from "react-i18next";
 import { LanguageAndThemeSwitchers } from "@/components/layout/LanguageAndThemeSwitchers";
 import AppLogo from "@/components/ui/AppLogo";
 import { Button } from "@/components/ui/Button";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { PendingCount } from "@/features/admin/components/PendingCount";
+import { usePendingDecisions } from "@/features/admin/hooks/useAdminSections";
 import { useAuth, useCurrentUser } from "@/features/auth";
 import SearchBar from "@/features/games/components/SearchBar";
 import NotificationBell from "@/features/notifications/components/NotificationBell";
@@ -31,28 +43,21 @@ function LoggedInView({ logout }: Readonly<{ logout: () => void }>): React.JSX.E
   const { data: currentUser } = useCurrentUser();
   const { t } = useTranslation();
 
+  const pendingDecisions = usePendingDecisions();
+
   const profileParams: any = { id: currentUser?.id?.toString() || "", slug: currentUser?.slug || "" };
 
   return (
-    <Group gap={16}>
+    <Group gap={16} wrap="nowrap">
       <NotificationBell />
-      <Menu shadow="xl" width={220} position="bottom-end" withArrow>
+      <Menu shadow="xl" width={240} position="bottom-end" withArrow>
         <Menu.Target>
-          <UnstyledButton className={styles.userMenuBtn}>
-            <Text component="span" fz="sm" fw={500} c="var(--color-primary-100)" visibleFrom="md">
+          {/* On smaller screens the same destinations are in the drawer and the bottom bar. */}
+          <UnstyledButton className={styles.userMenuBtn} aria-label={t("nav.userMenu")}>
+            <Text component="span" fz="sm" fw={500} c="var(--color-primary-100)" visibleFrom="xl">
               {currentUser?.username}
             </Text>
-            <SafeImage
-              src={currentUser?.gravatar_url || undefined}
-              alt={t("userAvatarAlt")}
-              style={{
-                width: "36px",
-                height: "36px",
-                borderRadius: "9999px",
-                outline: "2px solid rgba(255,255,255,0.2)",
-                flexShrink: 0,
-              }}
-            />
+            <UserAvatar name={currentUser?.username} src={currentUser?.gravatar_url} size={36} />
             <IconChevronDown size={16} style={{ color: "var(--color-primary-300)" }} />
           </UnstyledButton>
         </Menu.Target>
@@ -68,16 +73,28 @@ function LoggedInView({ logout }: Readonly<{ logout: () => void }>): React.JSX.E
           <Menu.Item component={Link} to="/settings" leftSection={<IconSettings size={16} />}>
             {t("nav.accountSettings")}
           </Menu.Item>
+          <Menu.Item component={Link} to="/import" leftSection={<IconUpload size={16} />}>
+            {t("nav.import")}
+          </Menu.Item>
+          <Menu.Divider />
+          <Box px={12} py={8}>
+            <LanguageAndThemeSwitchers layout="stacked" />
+          </Box>
           {currentUser?.is_staff && (
             <>
               <Menu.Divider />
-              <Menu.Item component={Link} to="/admin-panel" leftSection={<IconShield size={16} />}>
+              <Menu.Item
+                component={Link}
+                to="/admin-panel"
+                leftSection={<IconShield size={16} />}
+                rightSection={<PendingCount count={pendingDecisions} />}
+              >
                 {t("nav.adminPanel")}
               </Menu.Item>
             </>
           )}
           <Menu.Divider />
-          <Menu.Item color="error" onClick={logout} leftSection={<IconLogout size={16} />}>
+          <Menu.Item c="var(--color-danger-text)" onClick={logout} leftSection={<IconLogout size={16} />}>
             {t("nav.logout")}
           </Menu.Item>
         </Menu.Dropdown>
@@ -90,7 +107,23 @@ function NotLoggedInView(): React.JSX.Element {
   const { t } = useTranslation();
   const { login } = useAuth();
   return (
-    <Group gap={12}>
+    <Group gap={12} wrap="nowrap">
+      <Popover position="bottom-end" shadow="xl" withArrow width={240} trapFocus>
+        <Popover.Target>
+          <ActionIcon
+            visibleFrom="lg"
+            variant="subtle"
+            size="lg"
+            color="var(--color-primary-100)"
+            aria-label={t("nav.preferences")}
+          >
+            <IconAdjustments size={22} />
+          </ActionIcon>
+        </Popover.Target>
+        <Popover.Dropdown>
+          <LanguageAndThemeSwitchers layout="stacked" />
+        </Popover.Dropdown>
+      </Popover>
       <Button size="sm" onClick={() => login()}>
         {t("nav.login")}
       </Button>
@@ -101,6 +134,7 @@ function NotLoggedInView(): React.JSX.Element {
 function TopBar(): React.JSX.Element {
   const { isAuthenticated, logout } = useAuth();
   const { data: currentUser } = useCurrentUser();
+  const pendingDecisions = usePendingDecisions();
   const currentUserId = currentUser?.id;
   const userSlug = currentUser?.slug || currentUserId?.toString() || "";
   const [opened, { toggle, close }] = useDisclosure();
@@ -125,8 +159,8 @@ function TopBar(): React.JSX.Element {
         boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)",
       }}
     >
-      <Group justify="space-between" align="center" maw={1280} mx="auto" p={12}>
-        <Group gap={32}>
+      <Group justify="space-between" align="center" wrap="nowrap" gap={16} maw={1280} mx="auto" p={12}>
+        <Group gap={24} wrap="nowrap">
           <Burger
             opened={opened}
             onClick={toggle}
@@ -139,7 +173,7 @@ function TopBar(): React.JSX.Element {
             <AppLogo size="md" onDark />
           </Link>
 
-          <Group component="ul" gap={32} visibleFrom="lg">
+          <Group component="ul" gap={24} wrap="nowrap" visibleFrom="lg">
             <Box component="li" className={styles.navItem}>
               <Link to="/search" className={styles.navLink} activeProps={{ className: styles.navLinkActive }}>
                 {t("nav.searchEngine")}
@@ -178,11 +212,11 @@ function TopBar(): React.JSX.Element {
           </Group>
         </Group>
 
-        <Box visibleFrom="md" style={{ flex: 1, maxWidth: "448px", marginInline: "16px" }}>
+        <Box visibleFrom="md" style={{ flex: 1, minWidth: 0, maxWidth: 640 }}>
           <SearchBar />
         </Box>
 
-        <Group gap={16}>
+        <Group gap={8} wrap="nowrap">
           <ActionIcon
             hiddenFrom="md"
             variant="subtle"
@@ -193,9 +227,6 @@ function TopBar(): React.JSX.Element {
           >
             <IconSearch size={22} />
           </ActionIcon>
-          <Box visibleFrom="lg">
-            <LanguageAndThemeSwitchers />
-          </Box>
           {isAuthenticated ? <LoggedInView logout={logout} /> : <NotLoggedInView />}
         </Group>
       </Group>
@@ -224,13 +255,7 @@ function TopBar(): React.JSX.Element {
         hiddenFrom="lg"
         zIndex={1_000_000}
       >
-        <Box mb="md" style={{ display: "flex", justifyContent: "center" }}>
-          <LanguageAndThemeSwitchers />
-        </Box>
         <Stack gap="sm" component="ul" style={{ listStyle: "none", padding: 0 }}>
-          <Box component="li" mb="md">
-            <SearchBar variant="light" />
-          </Box>
           <Box component="li">
             <Link
               to="/search"
@@ -319,9 +344,48 @@ function TopBar(): React.JSX.Element {
                   {t("nav.collections")}
                 </Link>
               </Box>
+              <Box component="li">
+                <Link
+                  to="/import"
+                  className={styles.mobileNavLink}
+                  activeProps={{ className: styles.mobileNavLinkActive }}
+                  onClick={close}
+                >
+                  {t("nav.import")}
+                </Link>
+              </Box>
+              {currentUser?.is_staff && (
+                <Box component="li">
+                  <Link
+                    to="/admin-panel"
+                    className={styles.mobileNavLink}
+                    activeProps={{ className: styles.mobileNavLinkActive }}
+                    onClick={close}
+                  >
+                    <Group component="span" gap={8}>
+                      {t("nav.adminPanel")}
+                      <PendingCount count={pendingDecisions} />
+                    </Group>
+                  </Link>
+                </Box>
+              )}
             </>
           )}
         </Stack>
+        <Box mt="lg">
+          <LanguageAndThemeSwitchers layout="stacked" />
+        </Box>
+        {isAuthenticated && (
+          <Button
+            style={{ marginTop: 20 }}
+            variant="outline"
+            fullWidth
+            onClick={logout}
+            leftSection={<IconLogout size={16} />}
+          >
+            {t("nav.logout")}
+          </Button>
+        )}
       </Drawer>
     </Box>
   );

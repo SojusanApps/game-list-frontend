@@ -1,0 +1,38 @@
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding-block: 16px;
+  text-align: center;
+}
+
+.introIcon {
+  color: var(--color-primary-500);
+}
+
+.introTitle {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-text-900);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.footerEnd {
+  margin-left: auto;
+}
+
+@media (max-width: 36em) {
+  .footer > * {
+    padding-inline: 10px;
+  }
+}

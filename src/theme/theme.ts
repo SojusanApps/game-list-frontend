@@ -215,9 +215,11 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {},
   light: {
     "--mantine-color-dimmed": "var(--color-text-500)",
+    "--mantine-color-placeholder": "var(--color-text-500)",
   },
   dark: {
     "--mantine-color-dimmed": "var(--color-text-500)",
+    "--mantine-color-placeholder": "var(--color-text-500)",
     "--mantine-color-body": "var(--color-background-100)",
   },
 });

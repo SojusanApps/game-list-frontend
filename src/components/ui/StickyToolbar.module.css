@@ -1,0 +1,17 @@
+.toolbar {
+  width: 100%;
+}
+
+/* On wide screens the search, sort and filters stay in reach while the list scrolls. Phones have no room to spare. */
+@media (min-width: 62em) {
+  .toolbar {
+    position: sticky;
+    top: var(--topbar-height);
+    z-index: 20;
+    padding: 12px;
+    margin-inline: -12px;
+    width: calc(100% + 24px);
+    border-radius: 0 0 12px 12px;
+    background: var(--color-background-50);
+  }
+}

@@ -46,15 +46,27 @@ export function useModalDraft<Values extends FormValues>({
   // draft" — clearing the field or Cancel is enough there — so it doesn't show the bar.
   const [hasDraft, setHasDraft] = React.useState(() => opened && draftKey in useDraftStore.getState().drafts);
 
+  // Re-evaluate `hasDraft` whenever the modal opens, closes or switches entity. Adjusted
+  // during render rather than in the seeding effect to avoid an extra cascading render.
+  const sessionKey = opened ? draftKey : null;
+  const [previousSessionKey, setPreviousSessionKey] = React.useState(sessionKey);
+  if (sessionKey !== previousSessionKey) {
+    setPreviousSessionKey(sessionKey);
+    setHasDraft(sessionKey !== null && sessionKey in useDraftStore.getState().drafts);
+  }
+
   const form = useForm<Values>({
     ...formOptions,
     initialValues: (useDraftStore.getState().drafts[draftKey] as Values | undefined) ?? baseline,
   });
 
   // The caller usually passes a fresh `baseline` object each render; keep the latest
-  // one reachable from effects without making it a dependency.
+  // one reachable from effects without making it a dependency. A layout effect runs
+  // before the passive effects below, so they always see the current value.
   const baselineRef = React.useRef(baseline);
-  baselineRef.current = baseline;
+  React.useLayoutEffect(() => {
+    baselineRef.current = baseline;
+  });
   const baselineKey = JSON.stringify(baseline);
 
   // The baseline JSON the form is currently sitting on. Updated on (re)seed and when a
@@ -70,11 +82,9 @@ export function useModalDraft<Values extends FormValues>({
   // stored draft if there is one, otherwise fall back to the baseline.
   React.useEffect(() => {
     if (!opened) {
-      setHasDraft(false);
       return;
     }
     const draft = useDraftStore.getState().drafts[draftKey] as Values | undefined;
-    setHasDraft(draft !== undefined);
     setInitialValues(baselineRef.current);
     setValues(draft ?? baselineRef.current);
     resetDirty(baselineRef.current);

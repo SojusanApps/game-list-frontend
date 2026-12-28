@@ -5,16 +5,21 @@
   gap: 12px;
 }
 
+.heroSearchInput {
+  flex: 1;
+}
+
 @media (max-width: 640px) {
   .heroSearchForm {
     flex-wrap: wrap;
   }
 
-  .heroSearchForm > :first-child {
-    flex-basis: 100%;
+  /* The field gets a row of its own, so its placeholder is not cut off. */
+  .heroSearchInput {
+    flex: 1 1 100%;
   }
 
-  .heroSearchForm > :not(:first-child) {
+  .heroSearchForm > :not(.heroSearchInput) {
     flex: 1;
   }
 }
@@ -22,4 +27,46 @@
 .categoryTabs {
   max-width: 100%;
   overflow-x: auto;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.count {
+  flex: 1;
+  min-width: 0;
+}
+
+.sort {
+  width: 290px;
+}
+
+.sortInput {
+  background: var(--color-background-100);
+  border-color: var(--color-background-300);
+}
+
+/* On phones the count shares a row with the view switch, and the sort with the filters. */
+@media (max-width: 640px) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .viewMode {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .sort {
+    grid-area: 2 / 1;
+    width: auto;
+  }
+
+  .filters {
+    grid-area: 2 / 2;
+  }
 }

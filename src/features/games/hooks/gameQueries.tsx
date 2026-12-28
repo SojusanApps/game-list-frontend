@@ -6,6 +6,7 @@ import {
   UseQueryOptions,
   UseInfiniteQueryOptions,
   InfiniteData,
+  keepPreviousData,
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -14,7 +15,6 @@ import {
   PaginatedGameSimpleListList,
   PaginatedGameListList,
   PaginatedGameFollowList,
-  GameListBulkCreateItemWritable,
   StoreEntry,
   StoreLinkItem,
   StoreMappingRef,
@@ -48,17 +48,17 @@ import {
   getGameFollowsList,
   createGameFollow,
   deleteGameFollow,
-  bulkCreateGameList,
   storeImportGameList,
   storeLinkGameList,
   storeNotAGameGameList,
-  exportGameList,
+  getListedGameIds,
   createGameReview,
   updateGameReview,
   deleteGameReview,
   GameReviewCreateDataBody,
   GameReviewPartialUpdateDataBody,
 } from "../api/game";
+import { getStatusConfig } from "../utils/statusConfig";
 import {
   createGameListEntryOptions,
   deleteGameListEntryOptions,
@@ -226,10 +226,14 @@ export const useGetGamesDetails = (id?: number) => {
   });
 };
 
-export const useGetReleaseCalendar = (params: { start_date: string; end_date: string }) => {
+export const useGetReleaseCalendar = (
+  params: { start_date: string; end_date: string; tracked?: boolean },
+  options?: { placeholderData?: typeof keepPreviousData },
+) => {
   return useQuery({
     queryKey: gameKeys.releaseCalendar(params),
     queryFn: () => getReleaseCalendar(params),
+    ...options,
   });
 };
 
@@ -285,7 +289,12 @@ export const useCreateGameList = () => {
     showErrorToast: () => false,
     onSuccess: (...args) => {
       options.onSuccess?.(...args);
-      notifications.show({ title: t("modal.successTitle"), message: t("modal.addSuccess"), color: "green" });
+      const status = getStatusConfig(args[1].body?.status)?.label;
+      notifications.show({
+        message: status ? t("detail.addedToList", { status }) : t("modal.addSuccess"),
+        color: "green",
+        autoClose: 4000,
+      });
     },
     onError: (error, { title }) =>
       showGameListEntryError(
@@ -401,13 +410,12 @@ export const useDeleteGameFollow = () => {
   });
 };
 
-export const useGetExportedGameList = (options?: { enabled?: boolean }) => {
-  return useQuery({
-    queryKey: gameListKeys.export(),
-    queryFn: () => exportGameList(),
-    enabled: options?.enabled ?? true,
+/** Ids of all games on the signed-in user's list, for marking them where games are picked. */
+export const useGetListedGameIds = () =>
+  useQuery({
+    queryKey: gameListKeys.gameIds(),
+    queryFn: () => getListedGameIds(),
   });
-};
 
 export const useStoreImport = () => {
   const queryClient = useQueryClient();
@@ -428,6 +436,8 @@ export const useStoreLink = () => {
     mutationFn: (entries: Array<StoreLinkItem>) => storeLinkGameList(entries),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: gameListKeys.all });
+      // The statistics on the profile count the added games too.
+      queryClient.invalidateQueries({ queryKey: userKeys.details() });
     },
   });
 };
@@ -436,23 +446,6 @@ export const useStoreNotAGame = () =>
   useAppMutation({
     mutationFn: (entries: Array<StoreMappingRef>) => storeNotAGameGameList(entries),
   });
-
-export const useBulkCreateGameList = () => {
-  const queryClient = useQueryClient();
-
-  return useAppMutation({
-    mutationFn: (body: Array<GameListBulkCreateItemWritable>) => bulkCreateGameList(body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: gameListKeys.all,
-      });
-      // Also invalidate user details to update statistics
-      queryClient.invalidateQueries({
-        queryKey: userKeys.details(),
-      });
-    },
-  });
-};
 
 export const useCreateGameReview = () => {
   const queryClient = useQueryClient();

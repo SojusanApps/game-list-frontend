@@ -1,64 +1,49 @@
-import { Box, Group, Text, UnstyledButton } from "@mantine/core";
-import * as React from "react";
-import { useTranslation } from "react-i18next";
+import { Kbd, UnstyledButton } from "@mantine/core";
 
+import type { GameList } from "@/client";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { TruncatedText } from "@/components/ui/TruncatedText";
+import { ScoreBadge } from "@/features/games/components/ScoreBadge";
+import { StatusChip } from "@/features/games/components/StatusChip";
 import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBIntegration";
+import { cn } from "@/utils/cn";
+import { hasScore } from "@/utils/ratingUtils";
 
 import type { RankedItem } from "../types";
 
-import styles from "./DuelGameCard.module.css";
+import styles from "./DuelView.module.css";
 
 interface DuelGameCardProps {
   item: RankedItem;
-  side: "left" | "right";
+  year?: string;
+  /** The viewer's own list entry, a reminder of what they thought of the game. */
+  entry?: GameList | null;
+  shortcut: string;
+  isPicked: boolean;
   onClick: () => void;
 }
 
-export const DuelGameCard = React.memo(function ({ item, side, onClick }: Readonly<DuelGameCardProps>) {
-  const { t } = useTranslation("ranking");
-  const cardClass = side === "left" ? styles.cardLeft : styles.cardRight;
-  const accentColor = side === "left" ? "var(--color-primary-500)" : "var(--color-secondary-500)";
-
+export function DuelGameCard({ item, year, entry, shortcut, isPicked, onClick }: Readonly<DuelGameCardProps>) {
   return (
-    <UnstyledButton onClick={onClick} className={`${styles.card} ${cardClass}`}>
-      <Box className={styles.imageContainer}>
+    <UnstyledButton onClick={onClick} className={cn(styles.card, isPicked && styles.picked)}>
+      <span className={styles.cover}>
         <SafeImage
           src={getIGDBImageURL(item.coverImageId ?? "", IGDBImageSize.COVER_BIG_264_374)}
-          alt={item.title}
+          alt=""
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
-      </Box>
-
-      <TruncatedText
-        fw={900}
-        c="var(--color-text-900)"
-        ta="center"
-        lineClamp={2}
-        style={{ textTransform: "uppercase", letterSpacing: "-0.025em", width: "100%" }}
-        fz={{ base: "sm", md: "base" }}
-      >
+      </span>
+      <TruncatedText span lineClamp={2} className={styles.title}>
         {item.title}
       </TruncatedText>
-
-      <Group gap={8}>
-        <Text
-          component="span"
-          fz="xs"
-          fw={700}
-          c="white"
-          bg={accentColor}
-          style={{ padding: "2px 8px", borderRadius: "9999px" }}
-        >
-          {item.rating}
-        </Text>
-        <Text component="span" fz="xs" c="var(--color-text-400)">
-          {item.matchesPlayed} {t("results.match", { count: item.matchesPlayed })}
-        </Text>
-      </Group>
+      <span className={styles.year}>{year}</span>
+      <span className={styles.entry}>
+        {entry && <StatusChip status={entry.status_code} />}
+        {entry && hasScore(entry.score) && <ScoreBadge score={entry.score} />}
+      </span>
+      <Kbd size="xs" className={styles.shortcut} aria-hidden>
+        {shortcut}
+      </Kbd>
     </UnstyledButton>
   );
-});
-
-DuelGameCard.displayName = "DuelGameCard";
+}

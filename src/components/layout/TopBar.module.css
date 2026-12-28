@@ -1,4 +1,5 @@
 .navLink {
+  white-space: nowrap;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-primary-200);
@@ -23,6 +24,13 @@
 }
 .logoLink:hover {
   opacity: 0.9;
+}
+
+/* The bottom bar and the drawer replace the user menu below this width. */
+@media (max-width: 74.99em) {
+  .userMenuBtn.userMenuBtn {
+    display: none;
+  }
 }
 
 .userMenuBtn {

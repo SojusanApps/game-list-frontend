@@ -2,11 +2,13 @@ import { Select, Group, SimpleGrid, Stack, Text, Textarea, NumberInput } from "@
 import { DateInput } from "@mantine/dates";
 import { schemaResolver } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
+import { IconArrowRight } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 
-import { GameListStatusEnum } from "@/client";
+import { type GameList, GameListStatusEnum } from "@/client";
 import { AppModal } from "@/components/ui/AppModal";
 import { Button } from "@/components/ui/Button";
 import { DraftNotice } from "@/components/ui/DraftNotice";
@@ -55,21 +57,34 @@ type ValidationSchema = z.infer<typeof validationSchema>;
 interface GameListModalProps {
   gameId: string | number;
   gameTitle?: string;
+  /** The entry as the caller has it, shown until the current one is loaded. */
+  entry?: GameList;
+  /** Off on the game's own page. */
+  withGamePageLink?: boolean;
   opened: boolean;
   onClose: () => void;
 }
 
-export function GameListModal({ gameId, gameTitle, opened, onClose }: Readonly<GameListModalProps>) {
+export function GameListModal({
+  gameId,
+  gameTitle,
+  entry,
+  withGamePageLink = true,
+  opened,
+  onClose,
+}: Readonly<GameListModalProps>) {
   const { t } = useTranslation("games");
   const { confirm, confirmModal } = useConfirm();
   const currentUserId = useCurrentUserId();
   const parsedGameIdResult = idSchema.safeParse(gameId);
   const parsedGameId = parsedGameIdResult.success ? parsedGameIdResult.data : undefined;
 
-  const { data: gameListDetails } = useGetGameListByFilters(
+  const { data: loadedEntry } = useGetGameListByFilters(
     parsedGameId && currentUserId ? { game: String(parsedGameId), user: String(currentUserId) } : undefined,
     { enabled: !!parsedGameId && !!currentUserId && opened },
   );
+
+  const gameListDetails = loadedEntry === undefined ? entry : loadedEntry;
 
   // Saving and removing close the modal straight away: update and delete are optimistic, and the
   // hooks report failures and clear the draft once the server confirms (ADR 0008).
@@ -179,12 +194,30 @@ export function GameListModal({ gameId, gameTitle, opened, onClose }: Readonly<G
           <>
             {resolvedGameTitle}
             {isEditing && (
-              <Text component="span" display="block" size="xs" mt={4}>
-                {t("modal.createdAt")}: {formatDisplayDateTime(gameListDetails.created_at)} ·{" "}
-                {t("modal.lastModifiedAt")}: {formatDisplayDateTime(gameListDetails.last_modified_at)}
+              <Text component="span" size="xs" mt={4} style={{ display: "flex", flexWrap: "wrap", columnGap: 16 }}>
+                <span>
+                  {t("modal.createdAt")}: {formatDisplayDateTime(gameListDetails.created_at)}
+                </span>
+                <span>
+                  {t("modal.lastModifiedAt")}: {formatDisplayDateTime(gameListDetails.last_modified_at)}
+                </span>
               </Text>
             )}
           </>
+        }
+        headerActions={
+          withGamePageLink &&
+          isEditing && (
+            <Button
+              component={Link}
+              to={`/game/${gameListDetails.game_id}/${gameListDetails.game_slug}`}
+              variant="light"
+              size="sm"
+              rightSection={<IconArrowRight size={16} aria-hidden />}
+            >
+              {t("preview.openPage")}
+            </Button>
+          )
         }
         footer={
           <Group justify={isEditing ? "space-between" : "flex-end"}>
@@ -213,6 +246,8 @@ export function GameListModal({ gameId, gameTitle, opened, onClose }: Readonly<G
                 id="status"
                 label={t("modal.statusLabel")}
                 name="status"
+                // Tall enough for all six statuses, so none hides below the fold.
+                maxDropdownHeight={320}
                 searchable
                 leftSection={form.values.status ? <StatusIcon status={form.values.status} size={16} neon /> : undefined}
                 data={code_to_value_mapping().map(item => ({

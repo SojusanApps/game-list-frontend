@@ -1,0 +1,80 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.side,
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.main {
+  gap: 24px;
+}
+
+.cover {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.headerCover {
+  display: none;
+}
+
+/* One column on phones, reordered: title with a small cover, my entry, the tabs, then the facts. */
+@media (max-width: 61.99em) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .side,
+  .main {
+    display: contents;
+  }
+
+  .cover {
+    display: none;
+  }
+
+  .headerCover {
+    display: block;
+    flex-shrink: 0;
+    width: 96px;
+    overflow: hidden;
+    border-radius: 8px;
+  }
+
+  .header {
+    order: 1;
+  }
+
+  .entry {
+    order: 2;
+  }
+
+  .content {
+    order: 3;
+    min-width: 0;
+  }
+
+  .info {
+    order: 4;
+  }
+}

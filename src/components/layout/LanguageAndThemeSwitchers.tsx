@@ -1,4 +1,4 @@
-import { Group, SegmentedControl, Tooltip, useMantineColorScheme, VisuallyHidden } from "@mantine/core";
+import { Group, SegmentedControl, Stack, Text, Tooltip, useMantineColorScheme, VisuallyHidden } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconDeviceDesktop, IconMoon, IconSun } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,15 +25,25 @@ function withTooltip(name: string, content: React.ReactNode): React.JSX.Element 
   );
 }
 
-export function LanguageAndThemeSwitchers(): React.JSX.Element {
+interface LanguageAndThemeSwitchersProps {
+  /** `stacked` puts a visible label over each full-width switch, for menus and forms. */
+  layout?: "row" | "stacked";
+}
+
+export function LanguageAndThemeSwitchers({
+  layout = "row",
+}: Readonly<LanguageAndThemeSwitchersProps>): React.JSX.Element {
   const { language, setLanguage } = useLanguageStore();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const stacked = layout === "stacked";
   const isTouch = useMediaQuery("(hover: none)");
-  const size = isTouch ? "md" : "xs";
+  const mouseSize = stacked ? "sm" : "xs";
+  const size = isTouch ? "md" : mouseSize;
   // Same box for both controls, whatever their number of segments or kind of content.
-  const width = isTouch ? 132 : 96;
+  const rowWidth = isTouch ? 132 : 96;
+  const width = stacked ? "100%" : rowWidth;
 
   const handleLanguageChange = (value: string) => {
     const lang = value as Language;
@@ -47,58 +57,83 @@ export function LanguageAndThemeSwitchers(): React.JSX.Element {
       .catch(() => {});
   };
 
+  const languageSwitch = (
+    <SegmentedControl
+      value={language}
+      onChange={handleLanguageChange}
+      size={size}
+      w={width}
+      aria-label={t("nav.language")}
+      data={[
+        { label: withTooltip(t("nav.languageEn"), "EN"), value: "en" },
+        { label: withTooltip(t("nav.languagePl"), "PL"), value: "pl" },
+      ]}
+    />
+  );
+  const themeSwitch = (
+    <SegmentedControl
+      value={colorScheme}
+      onChange={value => setColorScheme(value as "light" | "dark" | "auto")}
+      size={size}
+      w={width}
+      aria-label={t("nav.colorScheme")}
+      data={[
+        {
+          value: "light",
+          label: withTooltip(
+            t("nav.lightMode"),
+            <>
+              <IconSun size={14} stroke={1.75} aria-hidden />
+              <VisuallyHidden>{t("nav.lightMode")}</VisuallyHidden>
+            </>,
+          ),
+        },
+        {
+          value: "auto",
+          label: withTooltip(
+            t("nav.themeSystem"),
+            <>
+              <IconDeviceDesktop size={14} stroke={1.75} aria-hidden />
+              <VisuallyHidden>{t("nav.themeSystem")}</VisuallyHidden>
+            </>,
+          ),
+        },
+        {
+          value: "dark",
+          label: withTooltip(
+            t("nav.darkMode"),
+            <>
+              <IconMoon size={14} stroke={1.75} aria-hidden />
+              <VisuallyHidden>{t("nav.darkMode")}</VisuallyHidden>
+            </>,
+          ),
+        },
+      ]}
+    />
+  );
+
+  if (stacked) {
+    return (
+      <Stack gap={12}>
+        <Stack gap={4}>
+          <Text fz="xs" fw={600} c="dimmed" aria-hidden>
+            {t("nav.language")}
+          </Text>
+          {languageSwitch}
+        </Stack>
+        <Stack gap={4}>
+          <Text fz="xs" fw={600} c="dimmed" aria-hidden>
+            {t("nav.theme")}
+          </Text>
+          {themeSwitch}
+        </Stack>
+      </Stack>
+    );
+  }
   return (
     <Group gap={12}>
-      <SegmentedControl
-        value={language}
-        onChange={handleLanguageChange}
-        size={size}
-        w={width}
-        aria-label={t("nav.language")}
-        data={[
-          { label: withTooltip(t("nav.languageEn"), "EN"), value: "en" },
-          { label: withTooltip(t("nav.languagePl"), "PL"), value: "pl" },
-        ]}
-      />
-      <SegmentedControl
-        value={colorScheme}
-        onChange={value => setColorScheme(value as "light" | "dark" | "auto")}
-        size={size}
-        w={width}
-        aria-label={t("nav.colorScheme")}
-        data={[
-          {
-            value: "light",
-            label: withTooltip(
-              t("nav.lightMode"),
-              <>
-                <IconSun size={14} stroke={1.75} aria-hidden />
-                <VisuallyHidden>{t("nav.lightMode")}</VisuallyHidden>
-              </>,
-            ),
-          },
-          {
-            value: "auto",
-            label: withTooltip(
-              t("nav.themeSystem"),
-              <>
-                <IconDeviceDesktop size={14} stroke={1.75} aria-hidden />
-                <VisuallyHidden>{t("nav.themeSystem")}</VisuallyHidden>
-              </>,
-            ),
-          },
-          {
-            value: "dark",
-            label: withTooltip(
-              t("nav.darkMode"),
-              <>
-                <IconMoon size={14} stroke={1.75} aria-hidden />
-                <VisuallyHidden>{t("nav.darkMode")}</VisuallyHidden>
-              </>,
-            ),
-          },
-        ]}
-      />
+      {languageSwitch}
+      {themeSwitch}
     </Group>
   );
 }

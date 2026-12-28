@@ -1,0 +1,43 @@
+.note {
+  display: block;
+  width: 100%;
+  max-width: 75ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--color-text-700);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.editable {
+  cursor: text;
+  border-radius: 6px;
+}
+
+.editable:hover {
+  background: var(--color-background-300);
+}
+
+.toggle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-link);
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 4px;
+  font-size: 13px;
+  color: var(--color-text-500);
+}
+
+.add:hover {
+  color: var(--color-link);
+}
+
+.editor {
+  max-width: 75ch;
+}

@@ -1,5 +1,17 @@
-import { Skeleton, Stack, Group, Box, Title, Text, Select, SegmentedControl, TextInput } from "@mantine/core";
-import { IconFolder, IconSearch } from "@tabler/icons-react";
+import {
+  Drawer,
+  Indicator,
+  Skeleton,
+  Stack,
+  Group,
+  Box,
+  Title,
+  Text,
+  Select,
+  SegmentedControl,
+  TextInput,
+} from "@mantine/core";
+import { IconFilter, IconFolder, IconSearch } from "@tabler/icons-react";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation, Trans } from "react-i18next";
@@ -15,7 +27,6 @@ import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
 import { PaginatedTable } from "@/components/ui/PaginatedTable";
 import { Panel } from "@/components/ui/Panel";
-import { TagChip } from "@/components/ui/TagChip";
 import { VirtualGridList } from "@/components/ui/VirtualGridList";
 import { useAuthStore, useIsOwner } from "@/features/auth";
 import { useGetUserDetails } from "@/features/users/hooks/userQueries";
@@ -37,6 +48,7 @@ export default function CollectionsPage(): React.JSX.Element {
   const userId = Number(id);
 
   const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [filterDrawerOpen, setFilterDrawerOpen] = React.useState(false);
 
   const { data: userDetails, isLoading: isUserLoading } = useGetUserDetails(userId);
 
@@ -171,10 +183,13 @@ export default function CollectionsPage(): React.JSX.Element {
     type: typeFilter,
   });
 
+  // The name has its own field on the page, so only the filters inside the panel are counted on its button.
+  const panelFilterCount = filterChips.filter(chip => chip.key !== "name").length;
+
   return (
     <PageShell width="wide">
       <PageMeta title={pageTitle} />
-      <Stack gap={40}>
+      <Stack gap={20}>
         <Stack align="center" gap={32}>
           <Stack align="center">
             <Title
@@ -189,158 +204,83 @@ export default function CollectionsPage(): React.JSX.Element {
                 i18nKey="list.collectionsTitle"
                 ns="collections"
                 values={{ username: userDetails?.username }}
-                components={[<span style={{ color: "var(--mantine-color-primary-6)" }} key="username" />]}
+                components={[<span style={{ color: "var(--color-link)" }} key="username" />]}
               />
             </Title>
-            {isOwner && <TagChip style={{ marginTop: 8 }}>{t("list.ownerView")}</TagChip>}
-          </Stack>
-
-          <Stack w="100%" gap={16}>
-            {isOwner && (
-              <Group justify="center">
-                <Button
-                  onClick={() => setIsModalOpen(true)}
-                  size="sm"
-                  style={{
-                    fontWeight: 700,
-                    letterSpacing: "0.05em",
-                    borderRadius: 12,
-                  }}
-                >
-                  {t("list.createNew")}
-                </Button>
-              </Group>
-            )}
-
-            <Box
-              component="form"
-              w="100%"
-              maw={480}
-              mx="auto"
-              onSubmit={e => {
-                e.preventDefault();
-                commitNameFilter();
-              }}
-            >
-              <TextInput
-                id="name-filter"
-                placeholder={t("list.namePlaceholder")}
-                aria-label={t("list.namePlaceholder")}
-                value={nameInput}
-                onChange={e => setNameInput(e.currentTarget.value)}
-                onBlur={commitNameFilter}
-                leftSection={<IconSearch size={18} color="var(--color-text-400)" />}
-                styles={{
-                  input: {
-                    background: "var(--color-background-100)",
-                    border: "1px solid var(--color-background-300)",
-                    borderRadius: "12px",
-                  },
-                }}
-              />
-            </Box>
-            <Box
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: "24px",
-                paddingBlock: "8px",
-              }}
-            >
-              {isAuthenticated && (
-                <Stack gap={4}>
-                  <Text fz="sm" fw={500} id="collections-show-label">
-                    {t("list.filterShow")}
-                  </Text>
-                  <SegmentedControl
-                    aria-labelledby="collections-show-label"
-                    value={isFavoriteFilter ? "favorites" : "all"}
-                    onChange={value => update({ favorites: value === "favorites" ? true : undefined })}
-                    data={[
-                      { value: "all", label: t("list.filterAll") },
-                      { value: "favorites", label: t("list.filterFavorites") },
-                    ]}
-                  />
-                </Stack>
-              )}
-
-              <Stack gap={4}>
-                <Text fz="sm" fw={500} id="collections-scope-label">
-                  {t("list.filterScope")}
-                </Text>
-                <SegmentedControl
-                  aria-labelledby="collections-scope-label"
-                  value={useMember ? "shared" : "mine"}
-                  onChange={value => update({ shared: value === "shared" ? true : undefined })}
-                  disabled={isAllFavorites}
-                  data={[
-                    { value: "mine", label: t("list.filterMyOnly") },
-                    { value: "shared", label: t("list.filterIncludeShared") },
-                  ]}
-                />
-              </Stack>
-
-              <Select
-                id="visibility-filter"
-                label={t("list.filterVisibility")}
-                value={visibilityFilter}
-                onChange={value => update({ visibility: value ?? undefined })}
-                clearable
-                placeholder={t("list.anyVisibility")}
-                data={visibilityOptions}
-              />
-
-              <Select
-                id="mode-filter"
-                label={t("list.filterMode")}
-                value={modeFilter}
-                onChange={value => update({ mode: value ?? undefined })}
-                clearable
-                placeholder={t("list.anyMode")}
-                data={modeOptions}
-              />
-
-              <Select
-                id="type-filter"
-                label={t("list.filterType")}
-                value={typeFilter}
-                onChange={value => update({ type: value ?? undefined })}
-                clearable
-                placeholder={t("list.anyType")}
-                data={typeOptions}
-              />
-            </Box>
-
-            <FilterChips
-              chips={filterChips}
-              onRemove={key => {
-                if (key === "name") setNameInput("");
-                update({ [key]: undefined });
-              }}
-              onClearAll={() => {
-                setNameInput("");
-                update({
-                  name: undefined,
-                  favorites: undefined,
-                  shared: undefined,
-                  visibility: undefined,
-                  mode: undefined,
-                  type: undefined,
-                });
-              }}
-            />
           </Stack>
         </Stack>
 
-        <Group justify="flex-end">
-          <ListViewModeToggle />
+        <Group gap={12} align="center" wrap="wrap">
+          <Box
+            component="form"
+            style={{ flex: "1 1 240px" }}
+            onSubmit={e => {
+              e.preventDefault();
+              commitNameFilter();
+            }}
+          >
+            <TextInput
+              id="name-filter"
+              placeholder={t("list.namePlaceholder")}
+              aria-label={t("list.namePlaceholder")}
+              value={nameInput}
+              onChange={e => setNameInput(e.currentTarget.value)}
+              onBlur={commitNameFilter}
+              leftSection={<IconSearch size={18} color="var(--color-text-400)" />}
+              styles={{
+                input: {
+                  background: "var(--color-background-100)",
+                  border: "1px solid var(--color-background-300)",
+                  borderRadius: "12px",
+                },
+              }}
+            />
+          </Box>
+          <Group gap={12} wrap="nowrap">
+            <Indicator
+              label={panelFilterCount}
+              size={16}
+              disabled={panelFilterCount === 0}
+              color="var(--mantine-color-primary-6)"
+            >
+              <Button
+                variant="light"
+                size="sm"
+                leftSection={<IconFilter size={18} />}
+                onClick={() => setFilterDrawerOpen(true)}
+              >
+                {t("list.filters")}
+              </Button>
+            </Indicator>
+            <ListViewModeToggle />
+          </Group>
+          {isOwner && (
+            <Button onClick={() => setIsModalOpen(true)} size="sm">
+              {t("list.createNew")}
+            </Button>
+          )}
         </Group>
 
-        <Panel
-          style={{
-            ...GRID_BOX_STYLE,
+        <FilterChips
+          chips={filterChips}
+          onRemove={key => {
+            if (key === "name") setNameInput("");
+            update({ [key]: undefined });
           }}
-        >
+          onClearAll={() => {
+            setNameInput("");
+            update({
+              name: undefined,
+              favorites: undefined,
+              shared: undefined,
+              visibility: undefined,
+              mode: undefined,
+              type: undefined,
+            });
+          }}
+        />
+
+        <Panel p={{ base: 12, sm: 24 }} style={GRID_BOX_STYLE}>
           {displayError ? (
             <ErrorState onRetry={() => (renderMode === "table" ? tableQuery.refetch() : refetch())} />
           ) : (
@@ -362,6 +302,84 @@ export default function CollectionsPage(): React.JSX.Element {
           )}
         </Panel>
       </Stack>
+
+      <Drawer
+        opened={filterDrawerOpen}
+        onClose={() => setFilterDrawerOpen(false)}
+        position="right"
+        size="sm"
+        title={
+          <Text fw={700} fz="xl" c="var(--color-text-900)">
+            {t("list.filters")}
+          </Text>
+        }
+        padding="xl"
+      >
+        <Stack gap={20}>
+          {isAuthenticated && (
+            <Stack gap={4}>
+              <Text fz="sm" fw={500} id="collections-show-label">
+                {t("list.filterShow")}
+              </Text>
+              <SegmentedControl
+                aria-labelledby="collections-show-label"
+                value={isFavoriteFilter ? "favorites" : "all"}
+                onChange={value => update({ favorites: value === "favorites" ? true : undefined })}
+                data={[
+                  { value: "all", label: t("list.filterAll") },
+                  { value: "favorites", label: t("list.filterFavorites") },
+                ]}
+              />
+            </Stack>
+          )}
+
+          <Stack gap={4}>
+            <Text fz="sm" fw={500} id="collections-scope-label">
+              {t("list.filterScope")}
+            </Text>
+            <SegmentedControl
+              aria-labelledby="collections-scope-label"
+              value={useMember ? "shared" : "mine"}
+              onChange={value => update({ shared: value === "shared" ? true : undefined })}
+              disabled={isAllFavorites}
+              data={[
+                { value: "mine", label: t("list.filterMyOnly") },
+                { value: "shared", label: t("list.filterIncludeShared") },
+              ]}
+            />
+          </Stack>
+
+          <Select
+            id="visibility-filter"
+            label={t("list.filterVisibility")}
+            value={visibilityFilter}
+            onChange={value => update({ visibility: value ?? undefined })}
+            clearable
+            placeholder={t("list.anyVisibility")}
+            data={visibilityOptions}
+          />
+
+          <Select
+            id="mode-filter"
+            label={t("list.filterMode")}
+            value={modeFilter}
+            onChange={value => update({ mode: value ?? undefined })}
+            clearable
+            placeholder={t("list.anyMode")}
+            data={modeOptions}
+          />
+
+          <Select
+            id="type-filter"
+            label={t("list.filterType")}
+            value={typeFilter}
+            onChange={value => update({ type: value ?? undefined })}
+            clearable
+            placeholder={t("list.anyType")}
+            data={typeOptions}
+          />
+        </Stack>
+      </Drawer>
 
       {isModalOpen && <CreateCollectionModal onClose={() => setIsModalOpen(false)} />}
     </PageShell>

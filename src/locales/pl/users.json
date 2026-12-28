@@ -31,7 +31,11 @@
       "lastActive": "Ostatnia aktywność",
       "since": "Znajomi od"
     },
-    "avatarAlt": "Awatar użytkownika {{name}}"
+    "avatarAlt": "Awatar użytkownika {{name}}",
+    "findFriends": "Znajdź znajomych",
+    "emptyTitle": "Nie ma tu jeszcze znajomych",
+    "emptyOwn": "Wyszukaj osoby, które znasz, i wyślij im zaproszenie.",
+    "pendingTitle": "Zaproszenia czekające na odpowiedź"
   },
   "settings": {
     "title": "Ustawienia",
@@ -49,6 +53,12 @@
         "description": "Usunięcie konta musi zostać wykonane w Sojusan Auth. Jest to działanie globalne: trwale usunie Twoje konto z całej infrastruktury aplikacji Sojusan, a nie tylko Twój profil w Game List.",
         "button": "Usuń konto w Sojusan Auth"
       }
+    },
+    "preferences": {
+      "sectionTitle": "Preferencje",
+      "description": "Zapisywane w tej przeglądarce.",
+      "collectionVisibility": "Widoczność nowych kolekcji",
+      "collectionVisibilityHint": "Możesz ją zmienić osobno dla każdej kolekcji."
     }
   },
   "info": {
@@ -72,7 +82,8 @@
     "planToPlay": "Planowane",
     "notPlanned": "Nieplanowane",
     "totalEntries": "Łącznie wpisów",
-    "meanScore": "Średnia ocena"
+    "meanScore": "Średnia ocena",
+    "openStatus": "{{status}}: {{count}}. Otwórz tę część listy."
   },
   "friendship": {
     "unfriend": "Usuń ze znajomych",
@@ -82,6 +93,7 @@
     "reject": "Odrzuć",
     "requestRejected": "Zaproszenie odrzucone",
     "requestSent": "Zaproszenie wysłane",
-    "addFriend": "Dodaj do znajomych"
+    "addFriend": "Dodaj do znajomych",
+    "moreActions": "Więcej akcji"
   }
 }

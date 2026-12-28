@@ -79,39 +79,21 @@
 
   <!-- Same layout as the light-mode background, but recolored down to the
        theme's two neon accent hues (cyan #22d3ee / magenta #e879f9, see
-       colors.css) instead of the light-mode four-hue set. Opacity raised
-       since pure black needs a stronger signal for the strokes to read as
-       "neon" rather than faint. -->
-  <g opacity="0.65">
-    <!-- Top Left -->
-    <use href="#headset" x="250" y="200" transform="rotate(-15 250 200) scale(1.5)" color="#e879f9" />
-    <use href="#circle" x="150" y="350" color="#22d3ee" />
-    <use href="#square" x="400" y="150" transform="rotate(20 400 150)" color="#e879f9" />
-    <use href="#cross" x="650" y="300" transform="rotate(15 650 300)" color="#22d3ee" />
-
-    <!-- Top Right -->
-    <use href="#keyboard" x="1600" y="250" transform="rotate(10 1600 250) scale(1.8)" color="#22d3ee" />
-    <use href="#triangle" x="1350" y="150" transform="rotate(30 1350 150)" color="#e879f9" />
-    <use href="#mouse" x="1450" y="400" transform="rotate(-30 1450 400) scale(1.2)" color="#22d3ee" />
-    <use href="#circle" x="1800" y="450" color="#e879f9" />
-
-    <!-- Bottom Left -->
-    <use href="#gamepad" x="350" y="850" transform="rotate(25 350 850) scale(2)" color="#e879f9" />
-    <use href="#cross" x="150" y="700" transform="rotate(15 150 700)" color="#e879f9" />
-    <use href="#triangle" x="550" y="950" transform="rotate(-15 550 950)" color="#22d3ee" />
-
-    <!-- Bottom Right -->
-    <use href="#headset" x="1650" y="850" transform="rotate(35 1650 850) scale(1.6)" color="#e879f9" />
-    <use href="#square" x="1450" y="750" transform="rotate(10 1450 750)" color="#22d3ee" />
-    <use href="#cross" x="1800" y="950" transform="rotate(15 1800 950)" color="#e879f9" />
-
-    <!-- Central Scattered / Parallax-ready empty areas -->
-    <use href="#mouse" x="960" y="180" transform="rotate(15 960 180) scale(1.5)" color="#e879f9" />
-    <use href="#gamepad" x="1000" y="920" transform="rotate(-10 1000 920) scale(1.3)" color="#22d3ee" />
-
-    <use href="#triangle" x="800" y="450" transform="rotate(15 800 450)" color="#e879f9" />
-    <use href="#circle" x="1150" y="380" color="#22d3ee" />
-    <use href="#square" x="900" y="680" transform="rotate(25 900 680)" color="#e879f9" />
-    <use href="#cross" x="1200" y="720" transform="rotate(15 1200 720)" color="#22d3ee" />
+       colors.css) instead of the light-mode four-hue set. -->
+  <!-- Only along the left and right edge and faint, so the shapes never run behind
+       headings or text. Narrow screens crop the edges and show none. -->
+  <g opacity="0.3">
+    <use href="#headset" transform="translate(95 190) rotate(-15) scale(1.3)" color="#e879f9" />
+    <use href="#circle" transform="translate(60 360) rotate(0) scale(1)" color="#22d3ee" />
+    <use href="#cross" transform="translate(125 520) rotate(15) scale(1)" color="#22d3ee" />
+    <use href="#square" transform="translate(55 660) rotate(20) scale(1)" color="#e879f9" />
+    <use href="#gamepad" transform="translate(100 850) rotate(25) scale(1.3)" color="#e879f9" />
+    <use href="#triangle" transform="translate(60 1010) rotate(-15) scale(1)" color="#22d3ee" />
+    <use href="#mouse" transform="translate(1820 170) rotate(-25) scale(1.2)" color="#22d3ee" />
+    <use href="#triangle" transform="translate(1865 330) rotate(30) scale(1)" color="#e879f9" />
+    <use href="#circle" transform="translate(1800 470) rotate(0) scale(1)" color="#e879f9" />
+    <use href="#keyboard" transform="translate(1835 640) rotate(-70) scale(1.1)" color="#22d3ee" />
+    <use href="#cross" transform="translate(1865 800) rotate(15) scale(1)" color="#e879f9" />
+    <use href="#headset" transform="translate(1815 940) rotate(30) scale(1.2)" color="#22d3ee" />
   </g>
 </svg>

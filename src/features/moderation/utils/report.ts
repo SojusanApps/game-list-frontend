@@ -1,4 +1,4 @@
-import { ReportStatusEnum, SourceEnum, TargetTypeEnum, type Report } from "@/client/types.gen";
+import { ReportStatusEnum, SourceEnum, TargetTypeEnum } from "@/client/types.gen";
 
 export function canReport(ownerId: number, currentUserId: number | null): boolean {
   return currentUserId !== null && currentUserId !== ownerId;
@@ -23,11 +23,11 @@ export function validateReportReason(reason: string): ReportReasonError | null {
   return null;
 }
 
-export function canModerateReport(report: Report, isStaff: boolean): boolean {
-  return isStaff && report.status === ReportStatusEnum.PENDING;
-}
+/** The number of warnings at which the backend bans an account. */
+export const WARNING_LIMIT = 3;
 
 export interface ReportFilterState {
+  /** Pending reports when undefined. */
   status?: ReportStatusEnum | "all";
   targetType?: TargetTypeEnum;
   source?: SourceEnum;
