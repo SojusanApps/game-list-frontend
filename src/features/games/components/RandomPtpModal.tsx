@@ -64,7 +64,7 @@ export function RandomPtpModal({ userId, opened, onClose }: Readonly<RandomPtpMo
             itemCoverUrl={getIGDBImageURL(game.game_cover_image, IGDBImageSize.COVER_BIG_264_374)}
             status={game.status_code}
             rating={game.score}
-            actionSlot={game.owned_on.length > 0 ? <OwnedBadge score={game.score} /> : undefined}
+            markers={game.owned_on.length > 0 ? <OwnedBadge /> : undefined}
           />
         ) : (
           !isFetching && <Text c="dimmed">{t("gameList.random.empty")}</Text>

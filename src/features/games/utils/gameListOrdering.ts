@@ -10,6 +10,12 @@ export const GAME_LIST_ORDERING_VALUES = [
   "created_at",
   "-last_modified_at",
   "last_modified_at",
+  "-playtime",
+  "playtime",
+  "-completed_at",
+  "completed_at",
+  "-started_at",
+  "started_at",
 ] as const;
 
 export type GameListOrdering = (typeof GAME_LIST_ORDERING_VALUES)[number];
@@ -19,6 +25,15 @@ export const DEFAULT_GAME_LIST_ORDERING: GameListOrdering = "title";
 export function isGameListOrdering(value: unknown): value is GameListOrdering {
   return (GAME_LIST_ORDERING_VALUES as readonly unknown[]).includes(value);
 }
+
+/** Sorting from the table's headers, by column id; the first click applies the first value. */
+export const GAME_LIST_COLUMN_ORDERINGS: Readonly<Record<string, readonly [GameListOrdering, GameListOrdering]>> = {
+  title: ["title", "-title"],
+  score: ["-score", "score"],
+  playtime: ["-playtime", "playtime"],
+  started: ["-started_at", "started_at"],
+  completed: ["-completed_at", "completed_at"],
+};
 
 function isEmptyFilterValue(value: unknown): boolean {
   return value === "" || value === undefined || value === null || (Array.isArray(value) && value.length === 0);

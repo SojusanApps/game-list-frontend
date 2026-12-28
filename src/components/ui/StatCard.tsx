@@ -1,65 +1,21 @@
 import { Stack, Text } from "@mantine/core";
 import * as React from "react";
 
-type StatTone = "primary" | "success" | "secondary" | "blue" | "purple" | "neutral";
-
 interface StatCardProps {
   label: string;
   value: React.ReactNode;
   /** Small line under the value (e.g. "120 ratings"). */
   caption?: React.ReactNode;
-  tone?: StatTone;
-  /** Overrides the tone's colours, e.g. to colour a score card by its rating. */
+  /** Tiles are neutral; only a score may take the colours of its rating. */
   colors?: { background: string; text: string; border: string };
 }
 
-const TONE_COLORS: Record<StatTone, { background: string; text: string; border: string; value: string }> = {
-  primary: {
-    background: "var(--color-primary-tint-bg)",
-    text: "var(--color-primary-tint-text)",
-    border: "var(--color-primary-tint-border)",
-    value: "var(--color-primary-tint-text)",
-  },
-  success: {
-    background: "var(--color-success-tint-bg)",
-    text: "var(--color-success-tint-text)",
-    border: "var(--color-success-tint-border)",
-    value: "var(--color-success-tint-text)",
-  },
-  secondary: {
-    background: "var(--color-secondary-tint-bg)",
-    text: "var(--color-secondary-tint-text)",
-    border: "var(--color-secondary-tint-border)",
-    value: "var(--color-secondary-tint-text)",
-  },
-  // Hues that carry no good/bad meaning, for stats shown next to a red/yellow/green score.
-  blue: {
-    background: "var(--color-type-normal-bg)",
-    text: "var(--color-type-normal-text)",
-    border: "var(--color-type-normal-border)",
-    value: "var(--color-type-normal-text)",
-  },
-  purple: {
-    background: "var(--color-type-tierlist-bg)",
-    text: "var(--color-type-tierlist-text)",
-    border: "var(--color-type-tierlist-border)",
-    value: "var(--color-type-tierlist-text)",
-  },
-  neutral: {
-    background: "rgba(var(--color-veil-rgb), 0.5)",
-    text: "var(--color-text-500)",
-    border: "rgba(203,213,225,0.5)",
-    value: "var(--color-text-900)",
-  },
-};
-
 /** A big-number tile: small label, large value, optional caption. */
-export function StatCard({ label, value, caption, tone = "neutral", colors }: Readonly<StatCardProps>) {
-  const palette = TONE_COLORS[tone];
-  const background = colors?.background ?? palette.background;
-  const text = colors?.text ?? palette.text;
-  const border = colors?.border ?? palette.border;
-  const valueColor = colors?.text ?? palette.value;
+export function StatCard({ label, value, caption, colors }: Readonly<StatCardProps>) {
+  const background = colors?.background ?? "var(--color-background-100)";
+  const text = colors?.text ?? "var(--color-text-500)";
+  const border = colors?.border ?? "var(--color-background-300)";
+  const valueColor = colors?.text ?? "var(--color-text-900)";
   return (
     <Stack
       align="center"

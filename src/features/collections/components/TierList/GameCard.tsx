@@ -1,28 +1,21 @@
-import { Box, Text, Menu, ActionIcon, Group, Popover } from "@mantine/core";
-import {
-  IconPencil,
-  IconX,
-  IconQuestionMark,
-  IconInfoCircle,
-  IconDotsVertical,
-  IconFlag,
-  IconShieldExclamation,
-} from "@tabler/icons-react";
+import { Box, Group, Text, Menu, ActionIcon, Popover } from "@mantine/core";
+import { IconPencil, IconX, IconQuestionMark, IconInfoCircle, IconDotsVertical } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import type { User } from "@/client";
+import type { GameList, User } from "@/client";
 import { TargetTypeEnum } from "@/client";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { TruncatedText } from "@/components/ui/TruncatedText";
+import { CardStatusControl } from "@/features/games/components/CardStatusControl";
 import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBIntegration";
 import { ReportButton } from "@/features/moderation/components/ReportButton";
 import { WarnAndRemoveButton } from "@/features/moderation/components/WarnAndRemoveButton";
 import { cn } from "@/utils/cn";
 
+import { TIERS, UNASSIGNED_TIER } from "../../utils/tiers";
 import { EditDescriptionModal } from "./EditDescriptionModal";
-import { TIERS } from "./TierListView";
 
 import cardStyles from "./GameCard.module.css";
 
@@ -40,6 +33,9 @@ interface GameCardProps {
   onDescriptionChange?: (description: string) => void;
   onMoveToTier?: (tierId: string) => void;
   currentTier?: string;
+  /** The viewer's list entry for this game; null when it is not on their list, undefined while not known. */
+  myEntry?: GameList | null;
+  onEditEntry: (gameId: number) => void;
 }
 
 export const GameCard = (props: GameCardProps) => {
@@ -57,8 +53,9 @@ export const GameCard = (props: GameCardProps) => {
     onDescriptionChange,
     onMoveToTier,
     currentTier,
+    myEntry,
+    onEditEntry,
   } = props;
-  const { t: tModeration } = useTranslation("moderation");
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const { t } = useTranslation("collections");
 
@@ -78,7 +75,7 @@ export const GameCard = (props: GameCardProps) => {
             alt={title}
             style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none", borderRadius: "12px" }}
           />
-          <Box className={cardStyles.tierGameCardOverlay}>
+          <Box className={cn(cardStyles.tierGameCardOverlay, myEntry && cardStyles.withStatus)}>
             <TruncatedText
               span
               style={{
@@ -98,10 +95,28 @@ export const GameCard = (props: GameCardProps) => {
           </Box>
         </Box>
 
+        {myEntry !== undefined && (
+          <CardStatusControl
+            variant="mini"
+            gameId={gameId}
+            title={title}
+            entry={myEntry}
+            onEdit={myEntry ? () => onEditEntry(gameId) : undefined}
+          />
+        )}
+
         {/* Description Icon - Top Left */}
         {description && (
-          <Box style={{ position: "absolute", top: 8, left: 8, zIndex: 30 }}>
-            <Popover position="right" width={250} withArrow shadow="md">
+          <Box style={{ position: "absolute", top: 4, left: 4, zIndex: 30 }}>
+            <Popover
+              position="right"
+              width={250}
+              withArrow
+              shadow="md"
+              // The report window lives in the popover, and a click in that window closes the popover.
+              keepMounted
+              keepMountedMode="display-none"
+            >
               <Popover.Target>
                 <ActionIcon
                   variant="filled"
@@ -114,28 +129,73 @@ export const GameCard = (props: GameCardProps) => {
                 </ActionIcon>
               </Popover.Target>
               <Popover.Dropdown>
-                <Text size="sm">{description}</Text>
+                <Text size="sm" style={{ overflowWrap: "anywhere" }}>
+                  {description}
+                </Text>
+                {!isOwner && (
+                  <Group gap={4} justify="flex-end">
+                    <ReportButton
+                      targetType={TargetTypeEnum.COLLECTION_ITEM_NOTE}
+                      targetId={collectionItemId}
+                      ownerId={addedBy.id}
+                      ownerUsername={addedBy.username}
+                    />
+                    <WarnAndRemoveButton
+                      targetType={TargetTypeEnum.COLLECTION_ITEM_NOTE}
+                      targetId={collectionItemId}
+                      ownerId={addedBy.id}
+                      ownerUsername={addedBy.username}
+                    />
+                  </Group>
+                )}
               </Popover.Dropdown>
             </Popover>
           </Box>
         )}
 
-        {/* Action Buttons - Mobile */}
-        <Box className={cn(cardStyles.tierGameCardActions)}>
+        {/* Action menu */}
+        <Box className={cardStyles.tierGameCardActions}>
           <Menu shadow="md" width={220} position="bottom-end">
             <Menu.Target>
               <ActionIcon
                 variant="filled"
                 color="dark"
                 radius="xl"
-                size="md"
-                aria-label={t("tierList.moreActions")}
+                size={28}
+                aria-label={isOwner ? t("tierList.moveGameToTier", { title }) : t("tierList.moreActions")}
                 style={{ boxShadow: "0 4px 6px rgba(0, 0, 0, 0.3)" }}
               >
                 <IconDotsVertical size={16} />
               </ActionIcon>
             </Menu.Target>
             <Menu.Dropdown>
+              {/* First and as letters in one row, because it is what this menu is mostly opened for. */}
+              {isOwner && onMoveToTier && (
+                <>
+                  <Menu.Label>{t("tierList.moveToTier")}</Menu.Label>
+                  <Box className={cardStyles.tierChoices}>
+                    {TIERS.filter(tier => tier.id !== (currentTier || UNASSIGNED_TIER)).map(tier => {
+                      const name =
+                        tier.id === UNASSIGNED_TIER
+                          ? t("tierList.unassigned")
+                          : t("tierList.tierLabel", { label: tier.label });
+                      return (
+                        <Menu.Item
+                          key={tier.id}
+                          className={cardStyles.tierChoice}
+                          style={{ background: tier.color }}
+                          aria-label={name}
+                          title={name}
+                          onClick={() => onMoveToTier(tier.id)}
+                        >
+                          {tier.label}
+                        </Menu.Item>
+                      );
+                    })}
+                  </Box>
+                  <Menu.Divider />
+                </>
+              )}
               <Menu.Item leftSection={<IconInfoCircle size={14} />} component={Link} to={`/game/${gameId}/${gameSlug}`}>
                 {t("tierList.viewDetails")}
               </Menu.Item>
@@ -153,41 +213,11 @@ export const GameCard = (props: GameCardProps) => {
                 </Menu.Item>
               )}
 
-              {isOwner && onMoveToTier && (
-                <>
-                  <Menu.Divider />
-                  <Menu.Label>{t("tierList.moveToTier")}</Menu.Label>
-                  {TIERS.filter(tier => tier.id !== (currentTier || "UNRANKED")).map(tier => (
-                    <Menu.Item
-                      key={tier.id}
-                      onClick={e => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onMoveToTier(tier.id);
-                      }}
-                    >
-                      <Group gap={8}>
-                        <Box
-                          style={{
-                            width: 12,
-                            height: 12,
-                            borderRadius: "50%",
-                            background: tier.color,
-                            border: "1px solid var(--color-background-200)",
-                          }}
-                        />
-                        <Text size="sm">{t("tierList.tierLabel", { label: tier.label })}</Text>
-                      </Group>
-                    </Menu.Item>
-                  ))}
-                </>
-              )}
-
-              {onRemove && (
+              {isOwner && onRemove && (
                 <>
                   <Menu.Divider />
                   <Menu.Item
-                    color="error"
+                    c="var(--color-danger-text)"
                     leftSection={<IconX size={14} />}
                     onClick={e => {
                       e.preventDefault();
@@ -197,33 +227,6 @@ export const GameCard = (props: GameCardProps) => {
                   >
                     {t("tierList.remove")}
                   </Menu.Item>
-                </>
-              )}
-
-              {!isOwner && (
-                <>
-                  <ReportButton
-                    targetType={TargetTypeEnum.COLLECTION_ITEM_NOTE}
-                    targetId={collectionItemId}
-                    ownerId={addedBy.id}
-                    ownerUsername={addedBy.username}
-                    renderTrigger={({ onClick }) => (
-                      <Menu.Item leftSection={<IconFlag size={14} />} onClick={onClick}>
-                        {tModeration("reportButton.ariaLabel")}
-                      </Menu.Item>
-                    )}
-                  />
-                  <WarnAndRemoveButton
-                    targetType={TargetTypeEnum.COLLECTION_ITEM_NOTE}
-                    targetId={collectionItemId}
-                    ownerId={addedBy.id}
-                    ownerUsername={addedBy.username}
-                    renderTrigger={({ onClick }) => (
-                      <Menu.Item leftSection={<IconShieldExclamation size={14} />} onClick={onClick}>
-                        {tModeration("warnAndRemoveButton.ariaLabel")}
-                      </Menu.Item>
-                    )}
-                  />
                 </>
               )}
             </Menu.Dropdown>

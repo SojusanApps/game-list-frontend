@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 import { Friendship } from "@/client";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatDisplayDate } from "@/utils/dateUtils";
 
 import styles from "./FriendCard.module.css";
@@ -25,11 +25,7 @@ export default function FriendCard({ friendship }: Readonly<FriendCardProps>) {
           className={styles.avatarLink}
         >
           <Box className={styles.avatarWrapper}>
-            <SafeImage
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              src={friend.gravatar_url || undefined}
-              alt={t("friends.avatarAlt", { name: friend.username })}
-            />
+            <UserAvatar name={friend.username} src={friend.gravatar_url} size="fill" />
           </Box>
         </Link>
 

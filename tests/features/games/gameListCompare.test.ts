@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { GameListCompareRow, GameListCompareResponse } from "@/client";
-import { buildCompareSections } from "@/features/games/utils/gameListCompare";
+import { buildCompareSections, summarizeCompare } from "@/features/games/utils/gameListCompare";
 
 const makeRow = (overrides: Partial<GameListCompareRow> = {}): GameListCompareRow => ({
   game_id: 1,
@@ -67,5 +67,35 @@ describe("buildCompareSections", () => {
     const sections = buildCompareSections(response);
 
     expect(sections[0].rows).toEqual([first, second]);
+  });
+});
+
+const scored = (gameId: number, first: number | null, second: number | null) =>
+  makeRow({ game_id: gameId, first_user_score: first, second_user_score: second });
+
+describe("summarizeCompare", () => {
+  it("has no agreement without a game scored by both", () => {
+    expect(summarizeCompare([scored(1, 8, null), scored(2, null, null)])).toEqual({
+      commonCount: 2,
+      bothScoredCount: 0,
+      agreement: null,
+      biggestDifferences: [],
+    });
+  });
+
+  it("goes from 100 for identical scores to 0 for opposite ones", () => {
+    expect(summarizeCompare([scored(1, 7, 7), scored(2, 3, 3)]).agreement).toBe(100);
+    expect(summarizeCompare([scored(1, 1, 10)]).agreement).toBe(0);
+  });
+
+  it("averages only over the games scored by both", () => {
+    const summary = summarizeCompare([scored(1, 10, 7), scored(2, 5, 5), scored(3, 1, null)]);
+    expect(summary.bothScoredCount).toBe(2);
+    expect(summary.agreement).toBe(83);
+  });
+
+  it("lists at most three differences, largest first, and none for equal scores", () => {
+    const rows = [scored(1, 5, 6), scored(2, 5, 5), scored(3, 2, 9), scored(4, 9, 5), scored(5, 8, 6)];
+    expect(summarizeCompare(rows).biggestDifferences.map(row => row.game_id)).toEqual([3, 4, 5]);
   });
 });

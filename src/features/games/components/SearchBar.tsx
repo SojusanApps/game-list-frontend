@@ -9,6 +9,7 @@ import { GameSimpleList } from "@/client";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { TruncatedText } from "@/components/ui/TruncatedText";
 import { useGetGamesList } from "@/features/games/hooks/gameQueries";
+import { translateGameType } from "@/features/games/utils/gameType";
 import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBIntegration";
 
 interface SearchBarProps {
@@ -159,11 +160,11 @@ export default function SearchBar({ variant = "dark" }: Readonly<SearchBarProps>
               >
                 {game.title}
               </TruncatedText>
-              {game.release_date && (
-                <Text component="span" fz="xs" c="var(--color-text-500)" fw={500}>
-                  {new Date(game.release_date).getFullYear()}
-                </Text>
-              )}
+              <Text component="span" fz="xs" c="var(--color-text-500)" fw={500}>
+                {[game.release_date?.slice(0, 4), game.game_type && translateGameType(game.game_type)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
             </Stack>
           </Link>
         </Box>
@@ -188,7 +189,7 @@ export default function SearchBar({ variant = "dark" }: Readonly<SearchBarProps>
   };
 
   return (
-    <Box component="section" ref={containerRef} style={{ position: "relative", width: "100%", maxWidth: "448px" }}>
+    <Box component="section" ref={containerRef} style={{ position: "relative", width: "100%" }}>
       <Box style={{ position: "relative" }}>
         <Box
           component="input"
@@ -306,7 +307,7 @@ export default function SearchBar({ variant = "dark" }: Readonly<SearchBarProps>
                   textAlign: "center",
                   fontSize: "12px",
                   fontWeight: 700,
-                  color: "var(--color-primary-600)",
+                  color: "var(--color-link)",
                   borderRadius: "8px",
                   padding: "12px",
                   textTransform: "uppercase",

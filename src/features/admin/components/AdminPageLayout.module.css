@@ -1,0 +1,31 @@
+.nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--color-background-300);
+}
+
+.link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-600);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:hover {
+  color: var(--color-text-900);
+}
+
+.active {
+  border-bottom-color: var(--mantine-color-primary-filled);
+  color: var(--color-text-900);
+}

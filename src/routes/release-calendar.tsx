@@ -8,6 +8,8 @@ import { lenientSearch } from "@/lib/searchSchema";
 const searchSchema = z.object({
   view: z.literal("list").optional(),
   span: z.literal("month").optional(),
+  // Only the games the user follows or plans to play.
+  mine: z.literal(true).optional(),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)

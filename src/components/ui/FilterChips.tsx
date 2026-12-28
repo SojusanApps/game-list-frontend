@@ -16,17 +16,23 @@ interface FilterChipsProps {
   chips: FilterChip[];
   onRemove: (key: string) => void;
   onClearAll: () => void;
+  justify?: "center" | "flex-start";
 }
 
 /** The one place active filters are shown on list pages: removable chips plus a single "Clear all". */
-export function FilterChips({ chips, onRemove, onClearAll }: Readonly<FilterChipsProps>): React.JSX.Element | null {
+export function FilterChips({
+  chips,
+  onRemove,
+  onClearAll,
+  justify = "center",
+}: Readonly<FilterChipsProps>): React.JSX.Element | null {
   const { t } = useTranslation("common");
   if (chips.length === 0) {
     return null;
   }
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of chips, not a form fieldset
-    <Group gap={8} justify="center" role="group" aria-label={t("filters.active")}>
+    <Group gap={8} justify={justify} role="group" aria-label={t("filters.active")}>
       {chips.map(chip => (
         <Pill
           key={chip.key}

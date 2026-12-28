@@ -96,35 +96,10 @@
   --shadow-glow-background: 0 0 8px rgba(148, 163, 184, 0.4);
   --shadow-glow-notplanned: 0 0 8px rgba(168, 85, 247, 0.4);
 
-  /* Button elevation shadow (e.g. the primary CTA on the pairwise ranking
-     modal's idle screen). Re-sourced from the neon primary ramp in dark
-     mode below rather than dropped — the indigo/navy pairing this light
-     value implies didn't read right against a dark surface, but the neon
-     accent has enough contrast against dark mode's near-black chrome to
-     carry the same glow. */
+  /* Button elevation shadow of a primary CTA ("Add game" in a collection). Light mode only: against a dark
+     surface a tinted shadow reads as a glow, so dark mode turns it off. */
   --shadow-button-glow:
     0 10px 15px -3px rgba(var(--color-primary-200-rgb), 0.5), 0 4px 6px -4px rgba(var(--color-primary-200-rgb), 0.5);
-
-  /* Collection page's stats banner. Light mode blends the primary and
-     secondary tints; dark mode (below) instead goes dark-to-bright across a
-     single hue (same idea as the tier list's own banner gradient), reading
-     as "darker on the left, brighter on the right" rather than a two-hue
-     blend. */
-  --gradient-collection-stats: linear-gradient(to right, var(--color-primary-tint-bg), var(--color-secondary-tint-bg));
-  /* Text sitting on that banner (only over its left portion — the content is
-     left-aligned, so the brighter right end never has text over it). Light
-     mode just reuses the primary tint's own dark text; dark mode (below)
-     needs a light color instead, since the banner's dark-navy left end is
-     the opposite of the tint's usual bright-chip background. */
-  --color-collection-stats-text: var(--color-primary-tint-text);
-
-  /* Ranking list's own stats banner — same shape as the collection-stats
-     banner above, but kept its own token set with an amber hue (matching
-     the ranking type badge's own color) so the three collection views
-     (normal/tier-list/ranking) each read as a visually distinct area
-     rather than three copies of the same banner. */
-  --gradient-ranking-stats: linear-gradient(to right, var(--color-type-ranking-bg), var(--color-type-ranking-border));
-  --color-ranking-stats-text: var(--color-type-ranking-text);
 
   /* Raw R,G,B channels (no alpha) of a neutral surface wash, for spots that
      need their own bespoke alpha via rgba(var(--color-veil-rgb), X) — e.g.
@@ -190,12 +165,13 @@
   --color-ptp-callout-bg: var(--color-primary-tint-bg);
   --color-ptp-callout-border: var(--color-primary-tint-border);
 
-  /* Unread-row highlight (NotificationsPage). Forwards to the primary tint
-     like other callouts in light mode; dark mode (below) tones it down a
-     step from the tint's full neon — a whole table row filled with the
-     badges' full-brightness cyan was too much at that scale. */
-  --color-row-highlight-bg: var(--color-primary-tint-bg);
-  --color-row-highlight-text: var(--color-primary-tint-text);
+  /* Text links on page and panel surfaces, at least 4.5:1 in both schemes. */
+  --color-link: var(--color-primary-600);
+  --color-danger-text: var(--color-error-700);
+  --color-success-text: var(--color-success-700);
+
+  /* Unread notifications: a faint tint, light enough that ordinary text and links stay readable on it. */
+  --color-row-highlight-bg: var(--color-primary-50);
 
   /* Collection-type badge hues (ranking/tier-list/normal) — none of these
      hues (amber, purple, blue) exist as a full ramp elsewhere in the app,
@@ -358,9 +334,9 @@
   --color-secondary-tint-bg: var(--color-secondary-400);
   --color-secondary-tint-text: var(--color-secondary-950);
   --color-secondary-tint-border: var(--color-secondary-300);
-  --color-error-tint-bg: var(--color-error-500);
+  --color-error-tint-bg: var(--color-error-400); /* error-500 left the text at 4.28:1 */
   --color-error-tint-text: var(--color-error-950);
-  --color-error-tint-border: var(--color-error-400);
+  --color-error-tint-border: var(--color-error-300);
 
   /* Game-list status badges (playing/completed/on-hold/dropped) just forward
      to the tints above already (see :root) — now that the tint itself goes
@@ -375,8 +351,10 @@
   --color-ptp-callout-bg: var(--color-background-200);
   --color-ptp-callout-border: var(--color-background-400);
 
-  --color-row-highlight-bg: var(--color-primary-500);
-  --color-row-highlight-text: var(--color-primary-950);
+  --color-link: var(--color-primary-400);
+  --color-danger-text: var(--color-error-400);
+  --color-success-text: var(--color-success-400);
+  --color-row-highlight-bg: color-mix(in srgb, var(--color-primary-500) 12%, var(--color-background-100));
 
   --color-type-ranking-bg: #fbbf24;
   --color-type-ranking-text: #451a03;
@@ -412,18 +390,13 @@
   --color-collection-mode-collab-text: #422006;
   --color-collection-mode-collab-border: #fde047;
 
-  --shadow-button-glow:
-    0 10px 15px -3px rgba(var(--color-primary-200-rgb), 0.5), 0 4px 6px -4px rgba(var(--color-primary-200-rgb), 0.5);
-  --gradient-collection-stats: linear-gradient(to right, var(--color-primary-950), var(--color-primary-400));
-  --color-collection-stats-text: var(--color-primary-100);
-  --gradient-ranking-stats: linear-gradient(to right, #451a03, var(--color-type-ranking-bg));
-  --color-ranking-stats-text: #fde68a;
+  --shadow-button-glow: none;
 
   /* Rating low/high match the tint's neon steps above exactly (kept as their
      own literals since :root doesn't forward them from the tint role at
      all — see the low/high definitions there). Mid keeps its own literal
      too, slightly brighter than --color-type-ranking-bg's own neon value. */
-  --color-rating-low-bg: var(--color-error-500);
+  --color-rating-low-bg: var(--color-error-400);
   --color-rating-low-text: var(--color-error-950);
   --color-rating-mid-bg: #facc15;
   --color-rating-mid-text: #451a03;

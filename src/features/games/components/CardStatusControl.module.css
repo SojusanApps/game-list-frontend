@@ -1,0 +1,85 @@
+.control {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 20;
+  max-width: calc(100% - 48px);
+  border-radius: 9999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.control:hover {
+  filter: brightness(1.08);
+}
+
+.chevron {
+  flex-shrink: 0;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: white;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.add:hover {
+  color: var(--mantine-color-primary-contrast);
+  background: var(--mantine-color-primary-filled);
+}
+
+.inline {
+  position: static;
+  max-width: none;
+  box-shadow: none;
+}
+
+.inline.add:not(:hover) {
+  color: var(--color-text-700);
+  background: transparent;
+  border-color: var(--color-background-300);
+}
+
+.mini {
+  top: auto;
+  right: 4px;
+  bottom: 4px;
+  left: 4px;
+  z-index: 30;
+  max-width: none;
+}
+
+.mini > span {
+  justify-content: center;
+  width: 100%;
+  min-height: 22px;
+  padding-inline: 6px;
+  font-size: 11px;
+}
+
+.mini.add {
+  top: 36px;
+  right: 4px;
+  bottom: auto;
+  left: auto;
+  width: 28px;
+  height: 28px;
+}
+
+/* The narrowest cards only have room for the name; its colour still tells the statuses apart. */
+@container (max-width: 95px) {
+  .mini > span > svg {
+    display: none;
+  }
+}
+
+/* On small cards the status name needs the room more than the menu arrow does. */
+@container (max-width: 200px) {
+  .chevron {
+    display: none;
+  }
+}

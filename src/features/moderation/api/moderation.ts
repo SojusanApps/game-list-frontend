@@ -1,5 +1,5 @@
 import {
-  ModerationReportsListData,
+  ModerationReportsQueueListData,
   ModerationReportsRejectCreateData,
   ModerationService,
   ReportCreateWritable,
@@ -8,14 +8,22 @@ import {
 import { handleApiError } from "@/utils/apiUtils";
 import StatusCode from "@/utils/StatusCode";
 
-export type ModerationReportsListQuery = ModerationReportsListData["query"];
+export type ReportQueueQuery = ModerationReportsQueueListData["query"];
 export interface ReportRejectBody {
   rejection_reason?: string;
 }
 
-export const getReports = async (query?: ModerationReportsListQuery) => {
-  const { data, error, response } = await ModerationService.moderationReportsList({ query });
-  if (response?.status !== StatusCode.OK) {
+export const getQueueCounts = async () => {
+  const { data, error, response } = await ModerationService.moderationQueueCountsRetrieve();
+  if (response?.status !== StatusCode.OK || !data) {
+    return await handleApiError(error, response);
+  }
+  return data;
+};
+
+export const getReportQueue = async (query?: ReportQueueQuery) => {
+  const { data, error, response } = await ModerationService.moderationReportsQueueList({ query });
+  if (response?.status !== StatusCode.OK || !data) {
     return await handleApiError(error, response);
   }
   return data;
@@ -23,7 +31,7 @@ export const getReports = async (query?: ModerationReportsListQuery) => {
 
 export const createReport = async (body: ReportCreateWritable) => {
   const { data, error, response } = await ModerationService.moderationReportsCreate({ body });
-  if (response?.status !== StatusCode.CREATED) {
+  if (response?.status !== StatusCode.CREATED || !data) {
     return await handleApiError(error, response);
   }
   return data;
@@ -31,7 +39,7 @@ export const createReport = async (body: ReportCreateWritable) => {
 
 export const createDirectModerateReport = async (body: ReportDirectModerateWritable) => {
   const { data, error, response } = await ModerationService.moderationReportsDirectModerateCreate({ body });
-  if (response?.status !== StatusCode.CREATED) {
+  if (response?.status !== StatusCode.CREATED || !data) {
     return await handleApiError(error, response);
   }
   return data;
@@ -39,7 +47,7 @@ export const createDirectModerateReport = async (body: ReportDirectModerateWrita
 
 export const acceptReport = async (id: number) => {
   const { data, error, response } = await ModerationService.moderationReportsAcceptCreate({ path: { id } });
-  if (response?.status !== StatusCode.OK) {
+  if (response?.status !== StatusCode.OK || !data) {
     return await handleApiError(error, response);
   }
   return data;
@@ -50,7 +58,7 @@ export const rejectReport = async (id: number, body?: ReportRejectBody) => {
     path: { id },
     body: body as ModerationReportsRejectCreateData["body"],
   });
-  if (response?.status !== StatusCode.OK) {
+  if (response?.status !== StatusCode.OK || !data) {
     return await handleApiError(error, response);
   }
   return data;

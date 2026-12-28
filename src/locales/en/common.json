@@ -1,7 +1,7 @@
 {
   "nav": {
     "gameListLogo": "Game List logo",
-    "searchEngine": "Search Engine",
+    "searchEngine": "Games",
     "releaseCalendar": "Release Calendar",
     "gameList": "Game List",
     "collections": "Collections",
@@ -24,7 +24,11 @@
     "faq": "FAQ",
     "signIn": "Sign in",
     "languageEn": "English",
-    "languagePl": "Polish"
+    "languagePl": "Polish",
+    "preferences": "Language and theme",
+    "import": "Import games",
+    "theme": "Theme",
+    "userMenu": "User menu"
   },
   "footer": {
     "copyright": "© {{year}} Sojusan GameList",
@@ -110,5 +114,8 @@
     "noImage": "No image"
   },
   "userAvatarAltNamed": "{{name}}'s avatar",
-  "defaultDescription": "Keep track of your gaming progress and discover new titles."
+  "defaultDescription": "Keep track of your gaming progress and discover new titles.",
+  "table": {
+    "sortBy": "Sort by {{column}}"
+  }
 }

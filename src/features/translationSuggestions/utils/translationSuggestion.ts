@@ -1,3 +1,5 @@
+import { diffWords } from "diff";
+
 import { FieldEnum, TranslationSuggestionStatusEnum, type TranslationSuggestion } from "@/client/types.gen";
 
 export const PROPOSED_VALUE_MAX_LENGTH: Record<FieldEnum, number> = {
@@ -15,6 +17,19 @@ export function validateProposedValue(field: FieldEnum, value: string): Proposed
     return "tooLong";
   }
   return null;
+}
+
+/** Below this share of unchanged text a word-by-word comparison is mostly noise, e.g. between two languages. */
+const MIN_SHARED_TEXT = 0.5;
+
+/** How to compare the two values at first: word by word when most of the text stays, side by side otherwise. */
+export function chooseSuggestionView(current: string, proposed: string): "diff" | "side" {
+  const longer = Math.max(current.length, proposed.length);
+  let shared = 0;
+  for (const part of diffWords(current, proposed)) {
+    if (!part.added && !part.removed) shared += part.value.length;
+  }
+  return longer > 0 && shared / longer >= MIN_SHARED_TEXT ? "diff" : "side";
 }
 
 export function findOwnPendingSuggestion(
@@ -46,6 +61,7 @@ export interface SuggestionFilterState {
   status?: TranslationSuggestionStatusEnum | "all";
   game?: number;
   submittedBy?: number;
+  field?: FieldEnum;
   page?: number;
 }
 
@@ -53,6 +69,7 @@ export interface SuggestionListQuery {
   status?: string;
   game?: string;
   submitted_by?: string;
+  field?: string;
   page?: number;
 }
 
@@ -68,6 +85,9 @@ export function buildSuggestionFilters(state: SuggestionFilterState): Suggestion
   }
   if (state.submittedBy !== undefined) {
     query.submitted_by = String(state.submittedBy);
+  }
+  if (state.field !== undefined) {
+    query.field = state.field;
   }
   return query;
 }

@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 
 import { Friendship } from "@/client";
 import { type PaginatedTableFeatures } from "@/components/ui/PaginatedTable";
-import { CoverThumb } from "@/features/games/components/CoverThumb";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatDisplayDate, formatDisplayDateTime } from "@/utils/dateUtils";
 
 const AVATAR_SIZE = 72;
@@ -19,13 +19,7 @@ export function createFriendshipColumns(t: TFunction<"users">): ColumnDef<Pagina
       id: "avatar",
       header: "",
       cell: ({ row }) => (
-        <CoverThumb
-          src={row.original.friend.gravatar_url}
-          alt={row.original.friend.username}
-          width={AVATAR_SIZE}
-          height={AVATAR_SIZE}
-          radius={9999}
-        />
+        <UserAvatar name={row.original.friend.username} src={row.original.friend.gravatar_url} size={AVATAR_SIZE} />
       ),
     }),
     columnHelper.accessor(row => row.friend.username, {

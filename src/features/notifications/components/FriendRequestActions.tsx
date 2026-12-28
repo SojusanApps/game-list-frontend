@@ -9,9 +9,13 @@ import {
   useRejectFriendRequest,
 } from "@/features/users/hooks/friendshipQueries";
 
+import { useMarkNotificationAsRead } from "../hooks/notificationQueries";
+
 interface FriendRequestActionsProps {
   /** The user who may have sent the signed-in user a friend request. */
   senderId: number;
+  /** The unread notification this is shown in; answering the request marks it as read. */
+  unreadNotificationId?: number;
 }
 
 /**
@@ -19,13 +23,22 @@ interface FriendRequestActionsProps {
  * notification. Renders nothing when no pending request from that user exists (any more).
  * Friend-request notifications carry no request id, so the request is matched by its sender.
  */
-export function FriendRequestActions({ senderId }: Readonly<FriendRequestActionsProps>) {
+export function FriendRequestActions({ senderId, unreadNotificationId }: Readonly<FriendRequestActionsProps>) {
   const { t } = useTranslation("notifications");
   const currentUserId = useCurrentUserId();
   // One shared query for every notification: all requests waiting for the signed-in user.
   const { data } = useGetFriendshipRequests(currentUserId ? { receiver: String(currentUserId) } : undefined);
   const { mutate: accept, isPending: isAccepting } = useAcceptFriendRequest();
   const { mutate: reject, isPending: isRejecting } = useRejectFriendRequest();
+  const { mutate: markAsRead } = useMarkNotificationAsRead();
+
+  const onAnswered = {
+    onSuccess: () => {
+      if (unreadNotificationId !== undefined) {
+        markAsRead({ id: unreadNotificationId });
+      }
+    },
+  };
 
   const pending = currentUserId
     ? data?.results?.find(request => request.sender.id === senderId && !request.rejected_at)
@@ -36,7 +49,12 @@ export function FriendRequestActions({ senderId }: Readonly<FriendRequestActions
 
   return (
     <Group gap={8}>
-      <Button size="sm" isLoading={isAccepting} disabled={isRejecting} onClick={() => accept({ id: pending.id })}>
+      <Button
+        size="sm"
+        isLoading={isAccepting}
+        disabled={isRejecting}
+        onClick={() => accept({ id: pending.id }, onAnswered)}
+      >
         {t("friendRequest.accept")}
       </Button>
       <Button
@@ -44,7 +62,7 @@ export function FriendRequestActions({ senderId }: Readonly<FriendRequestActions
         variant="outline"
         isLoading={isRejecting}
         disabled={isAccepting}
-        onClick={() => reject({ id: pending.id })}
+        onClick={() => reject({ id: pending.id }, onAnswered)}
       >
         {t("friendRequest.decline")}
       </Button>

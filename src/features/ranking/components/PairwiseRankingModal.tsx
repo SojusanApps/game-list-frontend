@@ -1,19 +1,24 @@
-import { Box, Flex, Group, Modal, ScrollArea, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Group, Kbd, Menu, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconScale, IconSwords, IconX } from "@tabler/icons-react";
+import { IconArrowBackUp, IconDotsVertical, IconRefresh, IconScale, IconSwords } from "@tabler/icons-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CollectionItem } from "@/client";
+import { AppModal } from "@/components/ui/AppModal";
 import { Button } from "@/components/ui/Button";
-import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useBulkReorderCollectionItems } from "@/features/collections/hooks/useCollectionQueries";
+import { useConfirm } from "@/hooks/useConfirm";
 
+import { useDuelControls } from "../hooks/useDuelControls";
 import { useRankingSession } from "../hooks/useRankingSession";
-import { getTotalRounds, getTotalDuels } from "../utils/swissTournament";
+import { sortByCollectionOrder } from "../utils/rankingSort";
+import { getTotalDuels, getTotalRounds } from "../utils/swissTournament";
 import { DuelView } from "./DuelView";
 import { PairwiseRankingResults } from "./PairwiseRankingResults";
 import { ProgressBar } from "./ProgressBar";
+
+import styles from "./PairwiseRankingModal.module.css";
 
 interface PairwiseRankingModalProps {
   collectionId: number;
@@ -27,344 +32,194 @@ export default function PairwiseRankingModal({
   onClose,
 }: Readonly<PairwiseRankingModalProps>) {
   const { t } = useTranslation("ranking");
-  const [isApplying, setIsApplying] = React.useState(false);
-  const [confirmConfig, setConfirmConfig] = React.useState<{
-    isOpen: boolean;
-    title: string;
-    message: string;
-    action: () => void;
-    isDestructive?: boolean;
-    confirmLabel?: string;
-  }>({
-    isOpen: false,
-    title: "",
-    message: "",
-    action: () => {},
+  const items = React.useMemo(() => sortByCollectionOrder(collectionItems), [collectionItems]);
+  const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+  const { confirm, confirmModal, isConfirming } = useConfirm();
+  const { mutateAsync: bulkReorderItems, isPending: isApplying } = useBulkReorderCollectionItems();
+
+  const session = useRankingSession(collectionId, items);
+  const { state, currentDuel, rankedItems, progress, isFinished } = session;
+  const controls = useDuelControls({
+    hasShortcuts: state === "dueling" && !isMenuOpen && !isConfirming,
+    onChoice: session.submitChoice,
+    onSkip: session.skip,
+    onUndo: session.undo,
   });
 
-  const closeConfirm = () => setConfirmConfig(prev => ({ ...prev, isOpen: false }));
-
-  const {
-    state,
-    currentDuel,
-    rankedItems,
-    progress,
-    hasExistingProfile,
-    startNew,
-    resume,
-    submitChoice,
-    skipDuel,
-    viewResults,
-    continueDueling,
-    reset,
-  } = useRankingSession(collectionId, collectionItems);
-
-  const { mutateAsync: bulkReorderItems } = useBulkReorderCollectionItems();
-
-  // Apply ranking order to the actual collection
-  const handleApplyToCollection = React.useCallback(async () => {
-    setIsApplying(true);
+  const handleApply = async () => {
     try {
       await bulkReorderItems({
         collectionId,
-        items: rankedItems.map((item, i) => ({ id: item.itemId, position: i })),
+        items: rankedItems.map((item, index) => ({ id: item.itemId, position: index })),
       });
       notifications.show({ title: t("modal.successTitle"), message: t("modal.applySuccess"), color: "green" });
       onClose();
     } catch (error) {
       console.error("Failed to apply ranking:", error);
       notifications.show({ title: t("modal.errorTitle"), message: t("modal.applyFailed"), color: "red" });
-    } finally {
-      setIsApplying(false);
     }
-  }, [rankedItems, collectionId, bulkReorderItems, onClose, t]);
+  };
 
-  // Handle "Start Fresh" with confirmation if existing profile
-  const handleStartFresh = React.useCallback(() => {
-    if (hasExistingProfile) {
-      setConfirmConfig({
-        isOpen: true,
-        title: t("modal.confirmStartFreshTitle"),
-        message: t("modal.confirmStartFreshMessage"),
-        confirmLabel: t("modal.confirmStartFreshButton"),
-        isDestructive: true,
-        action: () => {
-          startNew();
-          closeConfirm();
-        },
-      });
-    } else {
-      startNew();
-    }
-  }, [hasExistingProfile, startNew, t]);
-
-  const handleReset = React.useCallback(() => {
-    setConfirmConfig({
-      isOpen: true,
-      title: t("modal.confirmResetTitle"),
-      message: t("modal.confirmResetMessage"),
-      confirmLabel: t("modal.confirmResetButton"),
+  const handleStartFresh = async () => {
+    const confirmed = await confirm({
+      title: t("modal.confirmStartFreshTitle"),
+      message: t("modal.confirmStartFreshMessage"),
+      confirmLabel: t("modal.confirmStartFreshButton"),
       isDestructive: true,
-      action: () => {
-        reset();
-        closeConfirm();
-      },
     });
-  }, [reset, t]);
+    if (confirmed) session.startNew();
+  };
 
-  const handleClose = React.useCallback(() => {
-    if (state === "dueling" && progress.duelsCompleted > 0) {
-      setConfirmConfig({
-        isOpen: true,
-        title: t("modal.confirmCloseTitle"),
-        message: t("modal.confirmCloseMessage"),
-        confirmLabel: t("modal.confirmCloseButton"),
-        action: () => {
-          onClose();
-          closeConfirm();
-        },
-      });
-    } else {
-      onClose();
-    }
-  }, [state, progress.duelsCompleted, onClose, t]);
+  // Progress is saved after every duel, so closing needs no question.
+  const handleClose = () => {
+    // Escape in the confirmation reaches this window too.
+    if (isConfirming) return;
+    controls.flush();
+    onClose();
+  };
 
-  const tooFewItems = collectionItems.length < 2;
+  const handleViewResults = () => {
+    controls.flush();
+    session.viewResults();
+  };
 
-  const renderBody = () => {
-    if (tooFewItems) {
+  const renderIntro = () => {
+    if (items.length < 2) {
       return (
-        <Stack align="center" justify="center" h="100%" style={{ textAlign: "center" }}>
-          <Box
-            w={80}
-            h={80}
-            bg="var(--color-background-50)"
-            style={{
-              borderRadius: "9999px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 16,
-            }}
-          >
-            <IconScale size={36} stroke={1.5} style={{ color: "var(--color-text-400)" }} />
-          </Box>
-          <Title order={3} fz="lg" fw={700} c="var(--color-text-900)">
-            {t("modal.notEnoughTitle")}
-          </Title>
-          <Text c="var(--color-text-500)" maw={320} mt={8}>
-            {t("modal.notEnoughMessage")}
+        <div className={styles.intro}>
+          <IconScale size={40} stroke={1.5} aria-hidden className={styles.introIcon} />
+          <h3 className={styles.introTitle}>{t("modal.notEnoughTitle")}</h3>
+          <Text c="var(--color-text-600)">{t("modal.notEnoughMessage")}</Text>
+        </div>
+      );
+    }
+    return (
+      <div className={styles.intro}>
+        <IconSwords size={40} stroke={1.5} aria-hidden className={styles.introIcon} />
+        <h3 className={styles.introTitle}>{t("modal.rankTitle")}</h3>
+        <Text c="var(--color-text-600)">{t("modal.rankDescription")}</Text>
+        <Text size="sm" c="var(--color-text-500)">
+          {t("modal.gamesCount", { count: items.length })} &middot;{" "}
+          {t("modal.roundsCount", { count: getTotalRounds(items.length) })} &middot;{" "}
+          {t("modal.duelsCount", { count: getTotalDuels(items.length) })}
+        </Text>
+        {session.canResume && (
+          <Text size="sm" fw={700} c="var(--color-text-900)">
+            {t("modal.savedProgress", { count: session.savedDuels })}
           </Text>
-        </Stack>
-      );
-    }
-
-    if (state === "idle") {
-      return (
-        <Stack align="center" justify="center" gap={24} h="100%" style={{ textAlign: "center" }}>
-          <Box
-            w={80}
-            h={80}
-            bg="var(--color-primary-tint-bg)"
-            style={{ borderRadius: "9999px", display: "flex", alignItems: "center", justifyContent: "center" }}
-          >
-            <IconSwords size={36} stroke={1.5} style={{ color: "var(--color-primary-tint-text)" }} />
-          </Box>
-          <Box>
-            <Title
-              order={3}
-              fz="xl"
-              fw={900}
-              c="var(--color-text-900)"
-              style={{ textTransform: "uppercase", letterSpacing: "-0.025em" }}
-            >
-              {t("modal.rankTitle")}
-            </Title>
-            <Text c="var(--color-text-500)" maw={448} mt={8} style={{ lineHeight: 1.625 }}>
-              {t("modal.rankDescription")}
-            </Text>
-            <Text size="xs" c="var(--color-text-400)" mt={12}>
-              {t("modal.gamesCount", { count: collectionItems.length })} &middot;{" "}
-              {t("modal.roundsCount", { count: getTotalRounds(collectionItems.length) })} &middot; ~
-              {t("modal.duelsCount", { count: getTotalDuels(collectionItems.length) })}
-            </Text>
-          </Box>
-
-          <Group gap={12}>
-            {hasExistingProfile ? (
-              <>
-                <Button
-                  onClick={resume}
-                  style={{
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    paddingInline: 32,
-                    boxShadow: "var(--shadow-button-glow)",
-                  }}
-                >
-                  {t("modal.resumeSession")}
-                </Button>
-                <Button
-                  onClick={handleStartFresh}
-                  variant="outline"
-                  style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", paddingInline: 24 }}
-                >
-                  {t("modal.startFreshButton")}
-                </Button>
-              </>
-            ) : (
-              <Button
-                onClick={startNew}
-                style={{
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  paddingInline: 32,
-                  boxShadow: "var(--shadow-button-glow)",
-                }}
-              >
-                {t("modal.startRanking")}
+        )}
+        <Group gap={12} justify="center" mt={12}>
+          {session.canResume ? (
+            <>
+              <Button variant="outline" onClick={handleStartFresh}>
+                {t("modal.startFreshButton")}
               </Button>
-            )}
-          </Group>
-        </Stack>
-      );
-    }
+              <Button onClick={session.resume}>{t("modal.resumeSession")}</Button>
+            </>
+          ) : (
+            <Button onClick={session.startNew}>{t("modal.startRanking")}</Button>
+          )}
+        </Group>
+      </div>
+    );
+  };
 
-    if (state === "dueling" && currentDuel) {
+  const undoButton = (
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={controls.undo}
+      disabled={!session.canUndo}
+      leftSection={<IconArrowBackUp size={16} />}
+    >
+      {t("duel.undo")}
+      <Kbd size="xs" ml={6} visibleFrom="sm" aria-hidden>
+        Z
+      </Kbd>
+    </Button>
+  );
+
+  const renderFooter = () => {
+    if (state === "dueling") {
       return (
-        <Box style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
-          <Box style={{ margin: "auto", width: "100%", paddingBlock: "8px" }}>
-            <DuelView duel={currentDuel} onChoice={submitChoice} onSkip={skipDuel} />
-          </Box>
-        </Box>
+        <div className={styles.footer}>
+          {undoButton}
+          <Button variant="ghost" size="sm" onClick={controls.skip}>
+            {t("duel.skipPair")}
+            <Kbd size="xs" ml={6} visibleFrom="sm" aria-hidden>
+              S
+            </Kbd>
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleViewResults} className={styles.footerEnd}>
+            {t("modal.viewResults")}
+          </Button>
+        </div>
       );
     }
-
     if (state === "results") {
       return (
-        <PairwiseRankingResults
-          items={rankedItems}
-          onContinueDueling={continueDueling}
-          onApplyToCollection={handleApplyToCollection}
-          isApplying={isApplying}
-        />
+        <div className={styles.footer}>
+          <Button variant="outline" size="sm" onClick={session.continueDueling} className={styles.footerEnd}>
+            {isFinished ? t("results.bonusRound") : t("results.continueDueling")}
+          </Button>
+          <Button size="sm" onClick={handleApply} isLoading={isApplying}>
+            {t("results.applyToCollection")}
+          </Button>
+        </div>
       );
     }
-
     return null;
   };
 
+  const menu = state !== "idle" && (
+    <Menu position="bottom-end" shadow="md" opened={isMenuOpen} onChange={setIsMenuOpen}>
+      <Menu.Target>
+        <ActionIcon variant="subtle" color="gray" size="lg" radius="xl" aria-label={t("modal.moreOptions")}>
+          <IconDotsVertical size={20} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {/* The last duel leads straight to the results, so it can be taken back from here. */}
+        {state === "results" && session.canUndo && (
+          <Menu.Item leftSection={<IconArrowBackUp size={16} />} onClick={session.undo}>
+            {t("duel.undoLast")}
+          </Menu.Item>
+        )}
+        <Menu.Item
+          c="var(--color-danger-text)"
+          leftSection={<IconRefresh size={16} />}
+          onClick={() => void handleStartFresh()}
+        >
+          {t("modal.startFreshButton")}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+
   return (
     <>
-      <Modal
-        opened={true}
+      <AppModal
+        opened
         onClose={handleClose}
-        withCloseButton={false}
-        padding={0}
-        radius="xl"
-        size="80rem"
-        overlayProps={{ backgroundOpacity: 0.6 }}
-        styles={{
-          content: { height: "85vh", background: "var(--color-background-100)" },
-          body: { height: "100%", padding: 0 },
-        }}
+        title={state === "results" ? t("results.title") : t("modal.title")}
+        size="48rem"
+        fullScreenOnMobile
+        bodyPadding="16px"
+        headerActions={menu}
+        footer={renderFooter()}
       >
-        <Stack gap={0} style={{ height: "100%" }}>
-          {/* Header */}
-          <Flex
-            direction={{ base: "column", sm: "row" }}
-            justify="space-between"
-            align={{ base: "stretch", sm: "center" }}
-            gap={{ base: 12, sm: 16 }}
-            p={{ base: 16, sm: 24 }}
-            pb={{ base: 12, sm: 16 }}
-            style={{ borderBottom: "1px solid var(--color-background-100)" }}
-          >
-            <Stack gap={12} style={{ flex: 1, minWidth: 0 }}>
-              <Group justify="space-between" wrap="nowrap">
-                <Title
-                  order={2}
-                  fz={{ base: "lg", sm: "xl" }}
-                  fw={900}
-                  c="var(--color-text-900)"
-                  style={{ textTransform: "uppercase", letterSpacing: "-0.025em" }}
-                >
-                  {t("modal.title")}
-                </Title>
-                <UnstyledButton
-                  hiddenFrom="sm"
-                  onClick={handleClose}
-                  p={6}
-                  bg="var(--color-background-50)"
-                  c="var(--color-text-400)"
-                  style={{ borderRadius: 12, border: "1px solid var(--color-background-100)" }}
-                >
-                  <IconX size={18} />
-                </UnstyledButton>
-              </Group>
-              {state !== "idle" && (
-                <Box w="100%" maw={384}>
-                  <ProgressBar progress={progress} />
-                </Box>
-              )}
-            </Stack>
-
-            <Flex gap={8} justify={{ base: "flex-start", sm: "flex-end" }} align="center">
-              {state === "dueling" && (
-                <Button
-                  onClick={viewResults}
-                  variant="outline"
-                  size="sm"
-                  style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}
-                >
-                  {t("modal.viewResults")}
-                </Button>
-              )}
-              {state !== "idle" && (
-                <Button
-                  onClick={handleReset}
-                  variant="ghost"
-                  size="sm"
-                  style={{ fontWeight: 500, color: "var(--color-error-500)" }}
-                >
-                  {t("modal.resetButton")}
-                </Button>
-              )}
-              <UnstyledButton
-                visibleFrom="sm"
-                onClick={handleClose}
-                p={8}
-                bg="var(--color-background-50)"
-                c="var(--color-text-400)"
-                style={{ borderRadius: 12, border: "1px solid var(--color-background-100)", transition: "color 200ms" }}
-              >
-                <IconX size={20} />
-              </UnstyledButton>
-            </Flex>
-          </Flex>
-
-          {/* Body */}
-          <ScrollArea
-            style={{ flex: 1, height: 0, display: "flex", flexDirection: "column" }}
-            viewportProps={{ style: { flex: 1, height: "auto", minHeight: 0, padding: "16px" } }}
-          >
-            {renderBody()}
-          </ScrollArea>
-        </Stack>
-      </Modal>
-
-      {/* Confirmation Modal */}
-      <ConfirmModal
-        opened={confirmConfig.isOpen}
-        title={confirmConfig.title}
-        message={confirmConfig.message}
-        onConfirm={confirmConfig.action}
-        onClose={closeConfirm}
-        isDestructive={confirmConfig.isDestructive}
-        confirmLabel={confirmConfig.confirmLabel}
-      />
+        {state === "idle" && renderIntro()}
+        {state === "dueling" && currentDuel && progress && (
+          <>
+            <ProgressBar progress={progress} />
+            <DuelView duel={currentDuel} collectionItems={items} picked={controls.picked} onChoose={controls.choose} />
+          </>
+        )}
+        {state === "results" && progress && (
+          <PairwiseRankingResults items={rankedItems} collectionItems={items} progress={progress} />
+        )}
+      </AppModal>
+      {confirmModal}
     </>
   );
 }

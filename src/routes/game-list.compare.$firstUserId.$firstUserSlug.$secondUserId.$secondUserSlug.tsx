@@ -3,6 +3,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { GameListComparePage } from "@/features/games";
 import { getGameListCompare } from "@/features/games/api/game";
 import { getUserDetails } from "@/features/users/api/user";
+import { waitForSession } from "@/lib/keycloak";
 import { gameListKeys, userKeys } from "@/lib/queryKeys";
 import { slugSchema, idSchema } from "@/lib/validation";
 import { rethrowAsNotFound } from "@/utils/routeUtils";
@@ -25,6 +26,8 @@ export const Route = createFileRoute("/game-list/compare/$firstUserId/$firstUser
   loader: async ({ context: { queryClient }, params }) => {
     const firstUserId = Number(params.firstUserId);
     const secondUserId = Number(params.secondUserId);
+    // On a direct visit the session check is still running; without its token private data answers 401/404.
+    await waitForSession();
     try {
       await Promise.all([
         queryClient.query({

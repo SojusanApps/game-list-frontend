@@ -1,5 +1,6 @@
-import { Box, Text, Title } from "@mantine/core";
+import { Box, Group, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
+import { IconBan } from "@tabler/icons-react";
 import type { TFunction } from "i18next";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,8 @@ function getReasonErrorMessage(error: ReportReasonError | null, t: TFunction<"mo
 interface AdminActionsPanelProps {
   userId: number;
   isTargetStaff: boolean;
+  isBanned: boolean;
+  banReason?: string | null;
 }
 
 /**
@@ -36,7 +39,7 @@ interface AdminActionsPanelProps {
  * Self-hides for non-staff, for staff viewing their own profile, and for staff-owned
  * profiles — the backend refuses to ban staff accounts.
  */
-export function AdminActionsPanel({ userId, isTargetStaff }: Readonly<AdminActionsPanelProps>) {
+export function AdminActionsPanel({ userId, isTargetStaff, isBanned, banReason }: Readonly<AdminActionsPanelProps>) {
   const { t } = useTranslation("moderation");
   const currentUserId = useCurrentUserId();
   const isStaff = useIsStaff();
@@ -99,9 +102,25 @@ export function AdminActionsPanel({ userId, isTargetStaff }: Readonly<AdminActio
       <Text fz="xs" c="dimmed" mb={12}>
         {t("adminActionsPanel.description")}
       </Text>
-      <Button variant="outline" color="error" fullWidth onClick={() => setOpened(true)}>
-        {t("banButton.label")}
-      </Button>
+      {isBanned ? (
+        <Box c="var(--color-danger-text)">
+          <Group gap={6} wrap="nowrap">
+            <IconBan size={18} aria-hidden />
+            <Text fz="sm" fw={700}>
+              {t("banStatus.banned")}
+            </Text>
+          </Group>
+          {banReason && (
+            <Text fz="xs" mt={4} c="var(--color-text-600)">
+              {t("banStatus.reason", { reason: banReason })}
+            </Text>
+          )}
+        </Box>
+      ) : (
+        <Button variant="outline" color="error" fullWidth onClick={() => setOpened(true)}>
+          {t("banButton.label")}
+        </Button>
+      )}
 
       <AdminActionModal
         opened={opened}

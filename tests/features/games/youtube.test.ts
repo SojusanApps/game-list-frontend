@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { getYouTubeEmbedURL, getYouTubeThumbnailURL } from "@/features/games/utils/youtube";
+import {
+  getYouTubeEmbedURL,
+  getYouTubeGameplaySearchURL,
+  getYouTubeThumbnailURL,
+} from "@/features/games/utils/youtube";
 
 describe("youtube helpers", () => {
   it("builds the ytimg thumbnail URL", () => {
@@ -15,5 +19,11 @@ describe("youtube helpers", () => {
 
   it("encodes unsafe ids", () => {
     expect(getYouTubeEmbedURL("a/b?c")).toContain("/embed/a%2Fb%3Fc?");
+  });
+
+  it("builds a gameplay search URL from the title", () => {
+    expect(getYouTubeGameplaySearchURL("Ratchet & Clank")).toBe(
+      "https://www.youtube.com/results?search_query=Ratchet%20%26%20Clank%20gameplay",
+    );
   });
 });

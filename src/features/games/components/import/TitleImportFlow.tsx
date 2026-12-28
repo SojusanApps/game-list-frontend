@@ -1,36 +1,33 @@
 import { Box, Stack, Text, Stepper, Group } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
 import { IconCheck, IconInfoCircle, IconListSearch } from "@tabler/icons-react";
 import { useBlocker } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { GameListBulkCreateItemWritable, GameListStatusEnum, GameSimpleList, StoreEntry } from "@/client";
+import { StoreEntry, StoreUnmatchedEntry } from "@/client";
 import { Button } from "@/components/ui/Button";
-import { useCurrentUserId } from "@/features/auth";
 import { useConfirm } from "@/hooks/useConfirm";
 
-import { useBulkCreateGameList, useStoreLink, useStoreNotAGame, useGetExportedGameList } from "../../hooks/gameQueries";
+import { useGetListedGameIds, useStoreLink, useStoreNotAGame } from "../../hooks/gameQueries";
 import {
-  parseTitles,
-  findDuplicateGroups,
-  uniquePickedGames,
-  TitleGamePick,
+  certainSuggestion,
+  countPickedGames,
   DuplicateGroup,
+  entryKey,
+  EntryPick,
+  findDuplicateGroups,
   mergeStoreEntries,
-  storeRefsFromEntries,
-  storeRefsForTitle,
-  storeRefsForTitles,
   storeLinksForPicks,
-  StoreRef,
-  StoreRefsByTitle,
+  toMappingRef,
 } from "../../utils/titleImport";
+import { GameListLinkButton } from "./GameListLinkButton";
 import { ImportEntryList } from "./ImportEntryList";
 import { PlatformSyncButtons } from "./PlatformSyncButtons";
+import { StoreSyncSummaryList } from "./StoreSyncSummaryList";
 import { SuccessStep } from "./SuccessStep";
-import { MatchTitle, TitleMatchStep } from "./TitleMatchStep";
+import { TitleMatchStep } from "./TitleMatchStep";
 import { TitleMergeStep } from "./TitleMergeStep";
-import { ImportedGame, TitleResolution } from "./types";
+import { ImportedGame, Resolutions, StoreSyncSummary } from "./types";
 
 import styles from "./TitleImportFlow.module.css";
 
@@ -42,7 +39,6 @@ const STEP_DONE = 3;
 
 export const TitleImportFlow = () => {
   const { t } = useTranslation("games");
-  const currentUserId = useCurrentUserId();
 
   const [activeStep, setActiveStep] = React.useState(STEP_INPUT);
 
@@ -64,148 +60,113 @@ export const TitleImportFlow = () => {
     },
     enableBeforeUnload: () => isInProgress,
   });
-  const [titles, setTitles] = React.useState<string[]>([]);
-  // Match-step result per title index; a title without one is skipped from the import.
-  const [resolutions, setResolutions] = React.useState<Record<number, TitleResolution>>({});
+  // Store games waiting to be matched. Filled by the Platform Sync buttons.
+  const [pendingEntries, setPendingEntries] = React.useState<StoreUnmatchedEntry[]>([]);
+  // What reading each store ended with, in the order the stores were first read.
+  const [summaries, setSummaries] = React.useState<StoreSyncSummary[]>([]);
+  // Match-step result per store entry; an entry without one is skipped from the import. Kept when the user goes back
+  // to the first step, so reading one more store does not undo the matching.
+  const [resolutions, setResolutions] = React.useState<Resolutions>({});
   const [duplicateGroups, setDuplicateGroups] = React.useState<Array<DuplicateGroup<ImportedGame>>>([]);
-  const [importedCount, setImportedCount] = React.useState(0);
-  // Store games waiting to be matched; the only source of titles. Filled by the Platform Sync buttons.
-  const [pendingEntries, setPendingEntries] = React.useState<StoreEntry[]>([]);
-  // Store ids of the titles that came from a Platform Sync, so a pick can be recorded as a Store Mapping.
-  const [storeRefs, setStoreRefs] = React.useState<StoreRefsByTitle>({});
+  const [importedCounts, setImportedCounts] = React.useState({ added: 0, alreadyAdded: 0 });
 
-  const { mutateAsync: linkListedGames } = useStoreLink();
-  const { mutateAsync: submitNotAGame } = useStoreNotAGame();
-  const { mutateAsync: runBulkCreate, isPending: isImporting } = useBulkCreateGameList();
+  const { mutateAsync: linkGames, isPending: isLinking } = useStoreLink();
+  const { mutateAsync: submitNotAGame, isPending: isSubmittingNotAGame } = useStoreNotAGame();
+  const isImporting = isLinking || isSubmittingNotAGame;
 
   // Games already on the user's list can still be matched to a store id; they only get the store added to "owned on".
-  const { data: exportedList } = useGetExportedGameList();
-  const listedGameIds = React.useMemo(() => new Set(exportedList?.map(entry => entry.game_id)), [exportedList]);
+  const { data: listedIds } = useGetListedGameIds();
+  const listedGameIds = React.useMemo(() => new Set(listedIds), [listedIds]);
   const isListed = React.useCallback((game: ImportedGame) => listedGameIds.has(game.id), [listedGameIds]);
 
   // ── Data derived from resolutions ───────────────────────────────────────
-  const matchTitles: MatchTitle[] = React.useMemo(
-    () => titles.map((title, titleIndex) => ({ title, titleIndex, storeRefs: storeRefsForTitle(storeRefs, title) })),
-    [titles, storeRefs],
-  );
-
-  const gamePicks: Array<TitleGamePick<ImportedGame>> = React.useMemo(
+  const picks: Array<EntryPick<ImportedGame>> = React.useMemo(
     () =>
-      titles
-        .map((title, titleIndex) => {
-          const resolution = resolutions[titleIndex];
-          return resolution?.kind === "game" ? { title, game: resolution.game } : null;
-        })
-        .filter((pick): pick is TitleGamePick<ImportedGame> => pick !== null),
-    [titles, resolutions],
+      pendingEntries.flatMap(entry => {
+        const resolution = resolutions[entryKey(entry)];
+        return resolution?.kind === "game" ? [{ entry, game: resolution.game }] : [];
+      }),
+    [pendingEntries, resolutions],
   );
-
-  // Distinct picked games: those new to the list are created as plan to play, the listed ones only get the store link.
-  const pickedGames = React.useMemo(() => uniquePickedGames(gamePicks), [gamePicks]);
-
-  const storeRefsByGameId = React.useMemo(() => {
-    const byGameId: Record<number, StoreRef[]> = {};
-    for (const pick of gamePicks) {
-      byGameId[pick.game.id] = [...(byGameId[pick.game.id] ?? []), ...storeRefsForTitle(storeRefs, pick.title)];
-    }
-    return byGameId;
-  }, [gamePicks, storeRefs]);
+  const importCount = React.useMemo(() => countPickedGames(picks), [picks]);
 
   // A new step is a new page: start it from the top, as the Next/Back buttons sit at the bottom.
   React.useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [activeStep]);
 
-  // ── Step transitions ────────────────────────────────────────────────────
-  const handleTitlesSubmit = () => {
-    const parsed = parseTitles(pendingEntries.map(entry => entry.title).join("\n"));
-    setTitles(parsed);
-    setStoreRefs(storeRefsFromEntries(pendingEntries));
-    setResolutions({});
-    setActiveStep(STEP_MATCH);
+  // ── First step ──────────────────────────────────────────────────────────
+  const handleSynced = (summary: StoreSyncSummary, unmatched: StoreUnmatchedEntry[]) => {
+    setSummaries(prev =>
+      prev.some(other => other.platform === summary.platform)
+        ? prev.map(other => (other.platform === summary.platform ? summary : other))
+        : [...prev, summary],
+    );
+    setPendingEntries(prev => mergeStoreEntries(prev, unmatched));
+  };
+
+  const handleRemoveEntry = (entry: StoreEntry) => {
+    setPendingEntries(prev => prev.filter(other => entryKey(other) !== entryKey(entry)));
   };
 
   // ── Resolution handlers ─────────────────────────────────────────────────
-  const handlePick = React.useCallback((titleIndex: number, game: GameSimpleList) => {
-    setResolutions(prev => ({ ...prev, [titleIndex]: { kind: "game", game } }));
+  const handlePick = React.useCallback((key: string, game: ImportedGame) => {
+    setResolutions(prev => ({ ...prev, [key]: { kind: "game", game } }));
   }, []);
 
-  const handleClear = React.useCallback((titleIndex: number) => {
+  const handleClear = React.useCallback((key: string) => {
     setResolutions(prev => {
-      const { [titleIndex]: _removed, ...rest } = prev;
+      const { [key]: _removed, ...rest } = prev;
       return rest;
     });
   }, []);
 
-  const handleToggleNotAGame = React.useCallback((titleIndex: number) => {
+  const handleToggleNotAGame = React.useCallback((key: string) => {
     setResolutions(prev => {
-      if (prev[titleIndex]?.kind === "not-a-game") {
-        const { [titleIndex]: _removed, ...rest } = prev;
+      if (prev[key]?.kind === "not-a-game") {
+        const { [key]: _removed, ...rest } = prev;
         return rest;
       }
-      return { ...prev, [titleIndex]: { kind: "not-a-game" } };
+      return { ...prev, [key]: { kind: "not-a-game" } };
     });
   }, []);
 
-  // Entries the backend could not match by store id are listed to go through title matching.
-  const handleUnmatchedFromStore = (entries: StoreEntry[]) => {
-    setPendingEntries(prev => mergeStoreEntries(prev, entries));
-  };
-
-  const handleRemoveEntry = (entry: StoreEntry) => {
-    setPendingEntries(prev =>
-      prev.filter(other => other.platform !== entry.platform || other.store_id !== entry.store_id),
-    );
+  const handleAcceptCertain = () => {
+    setResolutions(prev => {
+      const next = { ...prev };
+      for (const entry of pendingEntries) {
+        const game = certainSuggestion(entry);
+        if (game) next[entryKey(entry)] ??= { kind: "game", game };
+      }
+      return next;
+    });
   };
 
   // ── Final import ────────────────────────────────────────────────────────
+  // One request applies all picks or none, so after an error it is safe to just try again.
   const handleImport = async () => {
-    if (!currentUserId) {
-      notifications.show({ title: t("import.errorTitle"), message: t("import.userNotIdentified"), color: "red" });
-      return;
-    }
-    // A game new to the list is added as plan to play with the store it was picked for; the owned-on platforms are left for the user to set later.
-    const body: GameListBulkCreateItemWritable[] = pickedGames
-      .filter(game => !isListed(game))
-      .map(game => ({
-        game: game.id,
-        store_refs: storeRefsByGameId[game.id] ?? [],
-        status: GameListStatusEnum.PTP,
-        owned_on: [],
-      }));
-    const links = storeLinksForPicks(
-      pendingEntries,
-      gamePicks.filter(pick => isListed(pick.game)),
-    );
     try {
-      if (body.length > 0) {
-        await runBulkCreate(body);
+      if (picks.length > 0) {
+        const { added, already_added } = await linkGames(storeLinksForPicks(picks));
+        setImportedCounts({ added, alreadyAdded: already_added });
       }
-      if (links.length > 0) {
-        await linkListedGames(links);
-      }
-      setImportedCount(body.length);
       setActiveStep(STEP_DONE);
     } catch {
       // handled by useAppMutation
     }
   };
 
-  // Titles marked as not a game are proposed to the backend before moving on; a failure only shows a toast.
+  // Entries marked as not a game are proposed to the backend before moving on; a failure only shows a toast.
   const handleMatchContinue = async () => {
-    const markedTitles = matchTitles.filter(item => resolutions[item.titleIndex]?.kind === "not-a-game");
-    const refs = storeRefsForTitles(
-      storeRefs,
-      markedTitles.map(item => item.title),
-    );
-    if (refs.length > 0) {
+    const markedEntries = pendingEntries.filter(entry => resolutions[entryKey(entry)]?.kind === "not-a-game");
+    if (markedEntries.length > 0) {
       try {
-        await submitNotAGame(refs);
+        await submitNotAGame(markedEntries.map(entry => toMappingRef(entry)));
       } catch {
         // toast shown by useAppMutation
       }
     }
-    const groups = findDuplicateGroups(gamePicks);
+    const groups = findDuplicateGroups(picks);
     setDuplicateGroups(groups);
     if (groups.length > 0) {
       setActiveStep(STEP_MERGE);
@@ -213,6 +174,10 @@ export const TitleImportFlow = () => {
       await handleImport();
     }
   };
+
+  // Everything the stores returned was recognised, so the import is already finished.
+  const isAllRecognised =
+    pendingEntries.length === 0 && summaries.some(summary => summary.added + summary.alreadyAdded > 0);
 
   return (
     <>
@@ -228,30 +193,37 @@ export const TitleImportFlow = () => {
       {activeStep === STEP_INPUT && (
         <Box className={styles.card}>
           <Stack gap={24}>
-            <PlatformSyncButtons onUnmatched={handleUnmatchedFromStore} />
+            <PlatformSyncButtons onSynced={handleSynced} />
+
+            <StoreSyncSummaryList summaries={summaries} pendingEntries={pendingEntries} />
 
             <ImportEntryList
               entries={pendingEntries}
               onRemove={handleRemoveEntry}
               onClear={() => setPendingEntries([])}
+              emptyMessage={t(isAllRecognised ? "import.entriesAllRecognised" : "import.entriesEmpty")}
             />
 
             <div className={styles.noticeBox}>
-              <IconInfoCircle size={20} style={{ color: "var(--color-primary-tint-text)", flexShrink: 0 }} />
+              <IconInfoCircle size={20} style={{ color: "var(--color-link)", flexShrink: 0 }} />
               <Text fz="sm" className={styles.noticeText}>
                 {t("import.titlesNotice")}
               </Text>
             </div>
 
             <Group justify="flex-end">
-              <Button
-                type="button"
-                leftSection={<IconListSearch size={16} />}
-                disabled={pendingEntries.length === 0}
-                onClick={handleTitlesSubmit}
-              >
-                {t("import.matchButton")}
-              </Button>
+              {isAllRecognised ? (
+                <GameListLinkButton />
+              ) : (
+                <Button
+                  type="button"
+                  leftSection={<IconListSearch size={16} />}
+                  disabled={pendingEntries.length === 0}
+                  onClick={() => setActiveStep(STEP_MATCH)}
+                >
+                  {t("import.matchButton")}
+                </Button>
+              )}
             </Group>
           </Stack>
         </Box>
@@ -260,12 +232,13 @@ export const TitleImportFlow = () => {
       {/* ── Step 1: Match titles to catalogue games ─────── */}
       {activeStep === STEP_MATCH && (
         <TitleMatchStep
-          titles={matchTitles}
+          entries={pendingEntries}
           resolutions={resolutions}
           isListed={isListed}
-          importCount={pickedGames.length}
+          importCount={importCount}
           isImporting={isImporting}
           onPick={handlePick}
+          onAcceptCertain={handleAcceptCertain}
           onClear={handleClear}
           onToggleNotAGame={handleToggleNotAGame}
           onBack={() => setActiveStep(STEP_INPUT)}
@@ -277,8 +250,7 @@ export const TitleImportFlow = () => {
       {activeStep === STEP_MERGE && (
         <TitleMergeStep
           groups={duplicateGroups}
-          storeRefs={storeRefs}
-          importCount={pickedGames.length}
+          importCount={importCount}
           isImporting={isImporting}
           onBack={() => setActiveStep(STEP_MATCH)}
           onConfirm={() => handleImport()}
@@ -286,7 +258,9 @@ export const TitleImportFlow = () => {
       )}
 
       {/* ── Step 3: Success ─────────────────────────────── */}
-      {activeStep === STEP_DONE && <SuccessStep importedCount={importedCount} />}
+      {activeStep === STEP_DONE && (
+        <SuccessStep importedCount={importedCounts.added} alreadyAddedCount={importedCounts.alreadyAdded} />
+      )}
     </>
   );
 };

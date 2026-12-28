@@ -203,7 +203,7 @@ export default function CollectionCard({ collection }: Readonly<CollectionCardPr
                 {typeDisplay}
               </Text>
               <Text span fz="xs" fw={900} c="var(--color-text-700)">
-                {collection.items_count} {collection.items_count === 1 ? t("card.game") : t("card.games")}
+                {t("card.gameCount", { count: collection.items_count })}
               </Text>
             </Group>
           </Stack>

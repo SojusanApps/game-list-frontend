@@ -1,21 +1,27 @@
-import { Box, Group, SimpleGrid, Skeleton, Stack, Text, Title } from "@mantine/core";
+import { Box, Group, SimpleGrid, Skeleton, Stack, Title } from "@mantine/core";
+import { IconUserPlus, IconUsers } from "@tabler/icons-react";
 import { keepPreviousData } from "@tanstack/react-query";
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation, Trans } from "react-i18next";
 
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ListViewModeToggle } from "@/components/ui/ListViewModeToggle";
 import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
 import { PaginatedTable } from "@/components/ui/PaginatedTable";
+import { Panel } from "@/components/ui/Panel";
 import { TagChip } from "@/components/ui/TagChip";
 import { VirtualGridList } from "@/components/ui/VirtualGridList";
+import { useIsOwner } from "@/features/auth";
 import { useUrlState } from "@/hooks/useUrlState";
 import { useListViewStore } from "@/lib/listViewStore";
 import { GRID_BOX_STYLE } from "@/utils/gridLayout";
 
 import FriendCard from "../components/FriendCard";
 import { createFriendshipColumns } from "../components/friendshipColumns";
+import { PendingFriendRequests } from "../components/PendingFriendRequests";
 import { useGetFriendships, useGetFriendshipsInfiniteQuery } from "../hooks/friendshipQueries";
 import { useGetUserDetails } from "../hooks/userQueries";
 
@@ -25,6 +31,7 @@ export default function UserFriendsPage(): React.JSX.Element {
   const { id } = routeApi.useParams();
   const userId = Number(id);
 
+  const isOwner = useIsOwner(userId);
   const { data: userDetails, isLoading: isUserLoading } = useGetUserDetails(userId);
   const navigate = useNavigate();
   const renderMode = useListViewStore(state => state.mode);
@@ -55,6 +62,12 @@ export default function UserFriendsPage(): React.JSX.Element {
   const totalFriends = renderMode === "table" ? (tableQuery.data?.count ?? 0) : (data?.pages[0]?.count ?? 0);
 
   const pageTitle = isUserLoading ? t("friends.loading") : t("friends.pageTitle", { username: userDetails?.username });
+
+  const findFriendsButton = (
+    <Button component={Link} to="/search?category=users" leftSection={<IconUserPlus size={18} />}>
+      {t("friends.findFriends")}
+    </Button>
+  );
 
   const renderFriendsContent = () => {
     if (renderMode === "table") {
@@ -92,17 +105,14 @@ export default function UserFriendsPage(): React.JSX.Element {
 
     if (allFriendships.length === 0) {
       return (
-        <Box
-          style={{
-            textAlign: "center",
-            paddingBlock: "48px",
-            background: "var(--color-background-50)",
-            borderRadius: "12px",
-            border: "1px dashed var(--color-background-300)",
-          }}
-        >
-          <Text c="var(--color-text-500)">{t("friends.noFriendsFound")}</Text>
-        </Box>
+        <Panel>
+          <EmptyState
+            icon={<IconUsers size={40} />}
+            title={t("friends.emptyTitle")}
+            description={isOwner ? t("friends.emptyOwn") : undefined}
+            action={isOwner ? findFriendsButton : undefined}
+          />
+        </Panel>
       );
     }
 
@@ -121,7 +131,7 @@ export default function UserFriendsPage(): React.JSX.Element {
   return (
     <PageShell width="wide">
       <PageMeta title={pageTitle} />
-      <Stack gap={40}>
+      <Stack gap={24}>
         <Stack align="center" gap={32}>
           <Stack align="center">
             <Title
@@ -139,7 +149,7 @@ export default function UserFriendsPage(): React.JSX.Element {
                   i18nKey="friends.friendsTitle"
                   ns="users"
                   values={{ username: userDetails?.username }}
-                  components={[<span style={{ color: "var(--mantine-color-primary-6)" }} key="username" />]}
+                  components={[<span style={{ color: "var(--color-link)" }} key="username" />]}
                 />
               )}
             </Title>
@@ -149,9 +159,14 @@ export default function UserFriendsPage(): React.JSX.Element {
           </Stack>
         </Stack>
 
-        <Group justify="flex-end">
-          <ListViewModeToggle />
-        </Group>
+        {isOwner && <PendingFriendRequests userId={userId} />}
+
+        {totalFriends > 0 && (
+          <Group justify={isOwner ? "space-between" : "flex-end"}>
+            {isOwner && findFriendsButton}
+            <ListViewModeToggle />
+          </Group>
+        )}
 
         <Box style={{ flexGrow: 1, ...GRID_BOX_STYLE }}>{renderFriendsContent()}</Box>
       </Stack>

@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { CollectionDetail, ModeEnum, TargetTypeEnum } from "@/client";
+import { CollectionDetail, ModeEnum, TargetTypeEnum, TypeEnum } from "@/client";
 import { Button } from "@/components/ui/Button";
 import { useCurrentUserId, useIsOwner } from "@/features/auth";
 import { ReportButton } from "@/features/moderation/components/ReportButton";
@@ -14,6 +14,12 @@ import { formatDisplayDate } from "@/utils/dateUtils";
 import { FavoriteButton } from "./FavoriteButton";
 
 import styles from "./CollectionHeader.module.css";
+
+const COLLECTION_TYPE_LABELS = {
+  [TypeEnum.NOR]: "type.normal",
+  [TypeEnum.RNK]: "type.ranking",
+  [TypeEnum.TIE]: "type.tierList",
+} as const;
 
 interface CollectionHeaderProps {
   collection: CollectionDetail;
@@ -54,14 +60,14 @@ export const CollectionHeader = ({ collection, onEdit, onAddGame, onPairwiseRank
             <Text span>•</Text>
             <Text span>{formatDisplayDate(collection.created_at)}</Text>
             <Text span>•</Text>
-            <Text span c="var(--color-primary-500)">
+            <Text span c="var(--color-link)">
               {collection.visibility_display}
             </Text>
           </Group>
           <Group gap={8} align="center">
             <Title
               order={1}
-              fz={{ base: 30, md: 48 }}
+              fz={{ base: 28, md: 40 }}
               fw={900}
               c="var(--color-text-900)"
               style={{ letterSpacing: "-0.025em" }}
@@ -82,6 +88,12 @@ export const CollectionHeader = ({ collection, onEdit, onAddGame, onPairwiseRank
               ownerUsername={collection.user.username}
             />
           </Group>
+          <Text c="var(--color-text-500)" fw={600}>
+            {t("detail.summary", {
+              count: collection.items_count,
+              type: t(COLLECTION_TYPE_LABELS[collection.type ?? TypeEnum.NOR]),
+            })}
+          </Text>
           {collection.description && (
             <Text c="var(--color-text-600)" maw={672} fz="lg" style={{ lineHeight: 1.6 }}>
               {collection.description}

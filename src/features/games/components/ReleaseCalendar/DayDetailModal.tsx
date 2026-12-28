@@ -22,9 +22,16 @@ interface DayDetailModalProps {
   opened: boolean;
   onClose: () => void;
   dateStr: string; // YYYY-MM-DD
+  /** Limits the day to games the user follows or plans to play. */
+  onlyMine: boolean;
 }
 
-export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<DayDetailModalProps>): React.JSX.Element {
+export default function DayDetailModal({
+  opened,
+  onClose,
+  dateStr,
+  onlyMine,
+}: Readonly<DayDetailModalProps>): React.JSX.Element {
   const { t } = useTranslation("games");
   const navigate = useNavigate();
   const renderMode = useListViewStore(state => state.mode);
@@ -34,8 +41,8 @@ export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<Da
     {
       release_date_after: dateStr,
       release_date_before: dateStr,
-      // @ts-expect-error generated type doesn't support comma-separated sort values, but API requires them
-      ordering: ["release_date,-popularity"],
+      tracked: onlyMine || undefined,
+      ordering: "popularity",
     },
     { enabled: opened && renderMode === "infinite" },
   );
@@ -44,8 +51,8 @@ export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<Da
     {
       release_date_after: dateStr,
       release_date_before: dateStr,
-      // @ts-expect-error generated type doesn't support comma-separated sort values, but API requires them
-      ordering: ["release_date,-popularity"],
+      tracked: onlyMine || undefined,
+      ordering: "popularity",
       page,
     },
     { enabled: opened && renderMode === "table", placeholderData: keepPreviousData },
@@ -57,7 +64,7 @@ export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<Da
   const renderContent = () => {
     if (renderMode === "table") {
       if (tableQuery.isError) {
-        return <Text c="red">{t("calendar.dayFailedToLoad")}</Text>;
+        return <Text c="var(--color-danger-text)">{t("calendar.dayFailedToLoad")}</Text>;
       }
 
       return (
@@ -88,7 +95,7 @@ export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<Da
       );
     }
     if (isError) {
-      return <Text c="red">{t("calendar.dayFailedToLoad")}</Text>;
+      return <Text c="var(--color-danger-text)">{t("calendar.dayFailedToLoad")}</Text>;
     }
     if (games.length === 0) {
       return (
@@ -109,7 +116,6 @@ export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<Da
           }
         }}
         columnCount={5}
-        rowHeight={360}
         gap={6}
         style={{ height: "60vh", margin: 0, padding: "16px" }}
         renderItem={(game: GameSimpleList) => (
@@ -122,9 +128,7 @@ export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<Da
             name={game.title}
             variant="cover"
             gameType={game.game_type}
-            releaseDate={game.release_date ?? null}
             rating={game.average_score}
-            status={game.game_status}
           />
         )}
       />
@@ -138,7 +142,7 @@ export default function DayDetailModal({ opened, onClose, dateStr }: Readonly<Da
       title={
         <>
           {t("calendar.releasesFor")}{" "}
-          <Text span inherit c="var(--color-primary-500)">
+          <Text span inherit c="var(--color-link)">
             {formatDisplayDate(dateStr)}
           </Text>
         </>

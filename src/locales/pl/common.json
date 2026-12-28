@@ -1,7 +1,7 @@
 {
   "nav": {
     "gameListLogo": "Logo Game List",
-    "searchEngine": "Wyszukiwarka",
+    "searchEngine": "Gry",
     "releaseCalendar": "Kalendarz premier",
     "gameList": "Lista gier",
     "collections": "Kolekcje",
@@ -15,7 +15,7 @@
     "lightMode": "Tryb jasny",
     "darkMode": "Tryb ciemny",
     "search": "Szukaj",
-    "home": "Strona główna",
+    "home": "Start",
     "mobileTabs": "Nawigacja główna",
     "openMenu": "Otwórz menu",
     "language": "Język",
@@ -24,7 +24,11 @@
     "faq": "FAQ",
     "signIn": "Zaloguj się",
     "languageEn": "Angielski",
-    "languagePl": "Polski"
+    "languagePl": "Polski",
+    "preferences": "Język i motyw",
+    "import": "Import gier",
+    "theme": "Motyw",
+    "userMenu": "Menu użytkownika"
   },
   "footer": {
     "copyright": "© {{year}} Sojusan GameList",
@@ -120,5 +124,8 @@
     "noImage": "Brak obrazu"
   },
   "userAvatarAltNamed": "Awatar użytkownika {{name}}",
-  "defaultDescription": "Śledź swoje postępy w grach i odkrywaj nowe tytuły."
+  "defaultDescription": "Śledź swoje postępy w grach i odkrywaj nowe tytuły.",
+  "table": {
+    "sortBy": "Sortuj według: {{column}}"
+  }
 }

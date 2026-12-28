@@ -3,6 +3,7 @@
   flex-shrink: 0;
   transition: transform 200ms ease;
   border-radius: 12px;
+  container-type: inline-size;
 }
 
 .tierGameCard:hover {
@@ -45,96 +46,41 @@
   border-radius: 12px;
 }
 
+/* Keeps the title above the status along the bottom edge, with a dark background that reaches as high. */
+.withStatus {
+  padding-bottom: 32px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.1) 75%);
+}
+
 .tierGameCard:hover .tierGameCardOverlay {
   opacity: 1;
 }
 
+/* Always visible: it is the way to move a card without dragging, on touch screens and from the keyboard. */
 .tierGameCardActions {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  opacity: 0;
-  transition:
-    opacity 200ms ease,
-    transform 200ms ease;
-  transform: translateX(4px);
+  top: 4px;
+  right: 4px;
   z-index: 30;
 }
 
-.tierGameCard:hover .tierGameCardActions {
-  opacity: 1;
-  transform: translateX(0);
+.tierChoices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 4px 12px 8px;
 }
 
-.desktopActions {
-  display: flex;
-}
-
-.mobileActions {
-  display: none;
-  opacity: 1;
-  transform: translateX(0);
-}
-
-@media (max-width: 768px) {
-  .desktopActions {
-    display: none !important;
-  }
-
-  .mobileActions {
-    display: flex !important;
-  }
-
-  .tierGameCardActions {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.actionButton {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
+.tierChoice {
   justify-content: center;
-  color: white;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  transition:
-    transform 150ms ease,
-    background-color 150ms ease;
+  padding: 8px 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-align: center;
+  color: #000;
 }
 
-.actionButton:hover {
-  transform: scale(1.1);
-}
-
-.editButton {
-  background-color: var(--color-primary-500) !important;
-  border: 1px solid var(--color-primary-600);
-}
-
-.editButton:hover {
-  background-color: var(--color-primary-600) !important;
-}
-
-.detailsButton {
-  background-color: var(--mantine-color-gray-8) !important;
-  border: 1px solid var(--mantine-color-gray-9);
-}
-
-.detailsButton:hover {
-  background-color: var(--mantine-color-gray-9) !important;
-}
-
-.removeButton {
-  background-color: var(--color-error-500) !important;
-  border: 1px solid var(--color-error-600);
-}
-
-.removeButton:hover {
-  background-color: var(--color-error-600) !important;
+.tierChoice[data-hovered] {
+  outline: 2px solid var(--color-text-900);
+  outline-offset: 1px;
 }

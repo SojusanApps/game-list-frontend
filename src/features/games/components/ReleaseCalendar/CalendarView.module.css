@@ -6,14 +6,14 @@
 
 .calendarGridHeader {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 8px;
 }
 
 .calendarGrid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 12px;
 }
@@ -29,12 +29,11 @@
   .calendarGrid,
   .calendarGridHeader {
     gap: 4px;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
 
 .dayCell {
-  min-height: 280px;
+  min-height: 200px;
   background: var(--color-background-100);
   border-radius: 12px;
   padding: 12px;
@@ -51,6 +50,13 @@
 
 .calendarGrid[data-view="week"] .dayCell {
   min-height: 400px;
+}
+
+/* Narrow columns: the cover and the "+N more" button need the room more than the margins do. */
+@media (max-width: 1024px) {
+  .dayCell {
+    padding: 6px;
+  }
 }
 
 .dayCell:hover {
@@ -87,11 +93,11 @@
 }
 
 .dayCellToday .dayHeader {
-  color: var(--color-primary-400);
+  color: var(--color-link);
 }
 
 .weekend {
-  color: var(--mantine-color-red-5) !important;
+  color: var(--color-danger-text) !important;
 }
 
 .gameList {
@@ -108,25 +114,13 @@
   transform-origin: center center;
 }
 
-.seeAllButton {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-text-700);
-  background: var(--color-background-300);
-  border: none;
-  cursor: pointer;
-  text-align: center;
-  padding: 8px;
-  border-radius: 6px;
-  transition: all 0.2s;
-  width: 100%;
-  margin-top: auto;
-  flex-shrink: 0;
+.content {
+  transition: opacity 150ms;
 }
 
-.seeAllButton:hover {
-  background: var(--color-primary-600);
-  color: white;
+/* The previous week or month stays on screen while the next one loads. */
+.content[data-stale] {
+  opacity: 0.5;
 }
 
 .calendarGridWrapper {

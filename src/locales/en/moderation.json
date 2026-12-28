@@ -41,5 +41,20 @@
   "banModal.reasonPlaceholder": "Explain why this account is being banned",
   "banModal.confirmButton": "Ban user",
   "banModal.successTitle": "User banned",
-  "banModal.successMessage": "The account has been banned. All of the user's content is now automatically moderated."
+  "banModal.successMessage": "The account has been banned. All of the user's content is now automatically moderated.",
+  "banStatus.banned": "Account banned",
+  "banStatus.reason": "Reason: {{reason}}",
+  "review.accept": "Accept",
+  "review.reject": "Reject",
+  "review.cancel": "Cancel",
+  "review.reasonLabel": "Reason (optional)",
+  "review.reasons.report.noViolation": "Does not break the rules",
+  "review.reasons.report.unclear": "The report does not say what is wrong",
+  "review.reasons.report.alreadyRemoved": "The author has already fixed it",
+  "review.reasons.translation.unofficialTitle": "Not an official title",
+  "review.reasons.translation.machine": "Machine translation",
+  "review.reasons.translation.mistakes": "Language mistakes",
+  "review.reasons.translation.meaning": "Changes the meaning",
+  "review.reasons.mapping.differentGame": "A different game",
+  "review.reasons.mapping.differentEdition": "A different edition"
 }

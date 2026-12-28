@@ -29,7 +29,11 @@
       "lastActive": "Last active",
       "since": "Friends since"
     },
-    "avatarAlt": "Avatar of {{name}}"
+    "avatarAlt": "Avatar of {{name}}",
+    "findFriends": "Find friends",
+    "emptyTitle": "No friends here yet",
+    "emptyOwn": "Look up people you know and send them an invitation.",
+    "pendingTitle": "Invitations waiting for your answer"
   },
   "settings": {
     "title": "Settings",
@@ -47,6 +51,12 @@
         "description": "Account deletion must be done on Sojusan Auth. This is a global action: it will permanently delete your account across the entire Sojusan app infrastructure, not only your Game List profile.",
         "button": "Delete account on Sojusan Auth"
       }
+    },
+    "preferences": {
+      "sectionTitle": "Preferences",
+      "description": "Saved in this browser.",
+      "collectionVisibility": "Visibility of new collections",
+      "collectionVisibilityHint": "You can still change it for each collection."
     }
   },
   "info": {
@@ -70,7 +80,8 @@
     "planToPlay": "Plan To Play",
     "notPlanned": "Not Planned",
     "totalEntries": "Total Entries",
-    "meanScore": "Mean Score"
+    "meanScore": "Mean Score",
+    "openStatus": "{{status}}: {{count}}. Open this part of the list."
   },
   "friendship": {
     "unfriend": "Unfriend",
@@ -80,6 +91,7 @@
     "reject": "Reject",
     "requestRejected": "Request Rejected",
     "requestSent": "Request Sent",
-    "addFriend": "Add Friend"
+    "addFriend": "Add Friend",
+    "moreActions": "More actions"
   }
 }

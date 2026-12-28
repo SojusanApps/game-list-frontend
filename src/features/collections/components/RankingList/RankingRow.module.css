@@ -1,126 +1,197 @@
-.rankingRow {
-  transition: all 0.2s ease;
+.row {
+  display: grid;
+  grid-template:
+    "rank cover body menu" auto
+    "rank cover note note" 1fr
+    / 44px 64px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  padding: 14px 16px;
+  background: var(--color-background-100);
+  border: 1px solid var(--color-background-300);
+  border-radius: 16px;
 }
 
-.rankingRow:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
-  border-color: var(--color-primary-200) !important;
+.row:hover {
+  border-color: var(--color-primary-200);
 }
 
-.rankingRowControls,
-.rankingRowActionsDesktop {
-  transition: opacity 0.2s ease;
+.editable {
+  grid-template:
+    "handle rank cover body menu" auto
+    "handle rank cover note note" 1fr
+    / 18px 44px 64px minmax(0, 1fr) auto;
 }
 
-.rankingRow .rankingRowRemove {
-  opacity: 0;
-  transition: opacity 200ms;
-}
-
-.rankingRow:hover .rankingRowRemove {
-  opacity: 1;
-}
-
-.rankingRow .rankingRowDrag {
-  opacity: 0;
-  transition:
-    opacity 200ms,
-    color 200ms;
-}
-
-.rankingRow:hover .rankingRowDrag {
-  opacity: 1;
-}
-
-.rankingRowDrag:hover {
-  color: var(--color-primary-600) !important;
-}
-
-.rankingRow .rankingRowArrow {
-  opacity: 0;
-  transition: opacity 200ms;
-}
-
-.rankingRow:hover .rankingRowArrow {
-  opacity: 1;
-}
-
-.rankingRowRankHover:hover {
-  background: var(--color-primary-50) !important;
-  color: var(--color-primary-600) !important;
-}
-
-.addNotePrompt {
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.rankingRow:hover .addNotePrompt {
-  opacity: 1;
-}
-
-.rankingRow .rankingRowAddNoteBtn {
-  opacity: 0;
-  transition: opacity 200ms;
-}
-
-.rankingRow:hover .rankingRowAddNoteBtn {
-  opacity: 1;
-}
-
-.rankingRowInner {
+.handle {
+  grid-area: handle;
+  align-self: center;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: nowrap;
+  color: var(--color-text-500);
 }
 
-.rankingRowControlsGroup {
+.row:hover .handle {
+  color: var(--color-link);
+}
+
+.row .handleOff {
+  visibility: hidden;
+}
+
+.rank {
+  grid-area: rank;
+  align-self: center;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-900);
+}
+
+.rankButton {
+  width: 100%;
+  padding-block: 10px;
+  font: inherit;
+  text-align: center;
+  color: inherit;
+  border-radius: 10px;
+}
+
+.rankButton:hover {
+  color: var(--color-link);
+  background: var(--color-background-300);
+}
+
+.rankInput {
+  padding: 0;
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.cover {
+  grid-area: cover;
+  align-self: start;
+  display: block;
+  width: 64px;
+  height: 86px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.body {
+  grid-area: body;
+  min-width: 0;
+}
+
+.titleLine {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: nowrap;
 }
 
-.rankingRowContent {
-  display: flex;
-  flex: 1;
+.title {
   min-width: 0;
-  gap: 12px;
-  align-items: center;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-text-900);
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 768px) {
-  .rankingRow {
-    padding: 8px !important;
+.title:hover {
+  color: var(--color-link);
+}
+
+.noteMark {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-text-500);
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 32px;
+}
+
+.menu {
+  grid-area: menu;
+}
+
+.note {
+  grid-area: note;
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.noteActions {
+  display: flex;
+  gap: 4px;
+}
+
+.compact {
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  padding-block: 6px;
+}
+
+.compact .rank {
+  font-size: 18px;
+}
+
+.compact .cover {
+  width: 36px;
+  height: 48px;
+  justify-self: center;
+  border-radius: 6px;
+}
+
+.compact .body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+/* On phones the note gets the full width, and the handle gives way: moving a row is in its menu. */
+@media (max-width: 48em) {
+  .row,
+  .editable {
+    grid-template:
+      "rank cover body menu" auto
+      "note note note note" auto
+      / 32px 52px minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding: 12px;
   }
 
-  .rankingRowInner {
-    gap: 8px;
+  .handle {
+    display: none;
   }
 
-  .rankingRowControlsGroup {
-    gap: 4px;
+  .rank {
+    font-size: 20px;
   }
 
-  .rankingRowContent {
-    gap: 8px;
+  .cover {
+    width: 52px;
+    height: 70px;
   }
 
-  .rankingRow .rankingRowRemove,
-  .rankingRow .rankingRowDrag,
-  .rankingRow .rankingRowArrow,
-  .rankingRow .addNotePrompt,
-  .rankingRow .rankingRowAddNoteBtn {
-    opacity: 1 !important;
+  .title {
+    font-size: 16px;
   }
 
-  .rankingRowActionsDesktop {
-    display: none !important;
+  .compact {
+    padding-block: 6px;
   }
 
-  .rankingRowActionsMobile {
-    display: block !important;
+  .note {
+    padding-top: 10px;
   }
 }

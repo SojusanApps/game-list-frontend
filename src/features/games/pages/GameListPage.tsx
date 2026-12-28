@@ -1,30 +1,6 @@
-import {
-  Box,
-  Drawer,
-  Group,
-  Indicator,
-  Menu,
-  Select,
-  Skeleton,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-  ActionIcon,
-  Tooltip,
-} from "@mantine/core";
-import { useDebouncedValue } from "@mantine/hooks";
+import { Box, Group, Menu, Skeleton, Stack, Text, Title, ActionIcon, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import {
-  IconDice5,
-  IconDots,
-  IconDownload,
-  IconEdit,
-  IconFilter,
-  IconSearch,
-  IconUpload,
-  IconX,
-} from "@tabler/icons-react";
+import { IconDice5, IconDots, IconDownload, IconEdit, IconUpload } from "@tabler/icons-react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import * as React from "react";
@@ -35,12 +11,11 @@ import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { GridList } from "@/components/ui/GridList";
 import ItemOverlay from "@/components/ui/ItemOverlay";
-import { ListViewModeToggle } from "@/components/ui/ListViewModeToggle";
 import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
 import { PaginatedTable } from "@/components/ui/PaginatedTable";
 import { Panel } from "@/components/ui/Panel";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { VirtualGridList } from "@/components/ui/VirtualGridList";
 import { useIsOwner } from "@/features/auth";
 import { useGetUserDetails } from "@/features/users/hooks/userQueries";
@@ -50,130 +25,94 @@ import { GRID_BOX_STYLE } from "@/utils/gridLayout";
 import { formatMeanScore } from "@/utils/ratingUtils";
 
 import { exportGameList } from "../api/game";
-import { ActiveFilterChips } from "../components/ActiveFilterChips";
+import { ActiveFilterChips, type ActiveFilterKey } from "../components/ActiveFilterChips";
+import { GameFilterDrawer } from "../components/GameFilterDrawer";
 import { createGameListColumns } from "../components/gameListColumns";
 import { GameListModal } from "../components/GameListModal";
 import { GameListNote } from "../components/GameListNote";
 import { GameListStatusTabs } from "../components/GameListStatusTabs";
-import GameSearchFilter, { ValidationSchema as GameSearchFilterSchema } from "../components/GameSearchFilter";
+import type { ValidationSchema as GameSearchFilterSchema } from "../components/GameSearchFilter";
+import { GameStatusMenu } from "../components/GameStatusMenu";
+import { GamesToolbar } from "../components/GamesToolbar";
 import { OwnedBadge } from "../components/OwnedBadge";
 import { RandomPtpModal } from "../components/RandomPtpModal";
-import { useGetGameListsList, usePartialUpdateGameList } from "../hooks/gameQueries";
+import { useGetGameListsList } from "../hooks/gameQueries";
 import { useGameListInfiniteQuery, GameListGameFilters } from "../hooks/useGameListQueries";
+import { useTitleParam } from "../hooks/useTitleParam";
+import { NO_GAME_FILTERS, pickGameFilters } from "../utils/gameFilterParams";
 import {
   buildGameListFilters,
   countActiveGameListFilters,
   DEFAULT_GAME_LIST_ORDERING,
+  GAME_LIST_COLUMN_ORDERINGS,
   isGameListOrdering,
 } from "../utils/gameListOrdering";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
-import { STATUS_CONFIG } from "../utils/statusConfig";
-import { StatusIcon } from "../utils/StatusIcon";
-
-const STATUS_VALUES = Object.values(GameListStatusEnum) as GameListStatusEnum[];
 
 interface GameListItemProps {
   gameListItem: GameList;
   isOwner: boolean;
   ownerUsername?: string;
-  onEdit: (gameId: number) => void;
+  /** Off when the list is already limited to one status. */
+  showStatus: boolean;
+  onEdit: (gameListItem: GameList) => void;
 }
 
 interface QuickActionsProps {
   gameListItem: GameList;
-  onEdit: (gameId: number) => void;
+  onEdit: (gameListItem: GameList) => void;
 }
 
-/** Quick status change plus the full edit modal, so the common case doesn't need the modal. */
 function QuickActions({ gameListItem, onEdit }: Readonly<QuickActionsProps>) {
   const { t } = useTranslation("games");
-  const { mutate: updateEntry } = usePartialUpdateGameList();
-
   return (
-    <Menu position="top-end" withinPortal shadow="md" width={220}>
-      <Menu.Target>
-        <ActionIcon
-          variant="filled"
-          color="var(--mantine-color-primary-6)"
-          size="md"
-          radius="xl"
-          aria-label={t("modal.editTitle")}
-          onClick={e => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          style={{
-            position: "absolute",
-            bottom: "16px",
-            right: "16px",
-            zIndex: 20,
-            boxShadow: "0 4px 6px rgba(0,0,0,0.3)",
-          }}
-        >
-          <IconEdit size={16} />
-        </ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Label>{t("gameList.quick.changeStatus")}</Menu.Label>
-        {STATUS_VALUES.map(status => (
-          <Menu.Item
-            key={status}
-            disabled={status === gameListItem.status_code}
-            leftSection={<StatusIcon status={status} size={16} neon />}
-            onClick={() => updateEntry({ id: gameListItem.id, body: { status }, title: gameListItem.title })}
-          >
-            {STATUS_CONFIG[status].label}
-          </Menu.Item>
-        ))}
-        <Menu.Divider />
-        <Menu.Item leftSection={<IconEdit size={16} />} onClick={() => onEdit(gameListItem.game_id)}>
-          {t("gameList.quick.editDetails")}
-        </Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
+    <GameStatusMenu
+      gameId={gameListItem.game_id}
+      title={gameListItem.title}
+      entry={gameListItem}
+      onEdit={() => onEdit(gameListItem)}
+      position="top-end"
+    >
+      <ActionIcon
+        variant="filled"
+        size="md"
+        radius="xl"
+        aria-label={t("modal.editTitle")}
+        style={{ position: "absolute", bottom: 12, right: 12, boxShadow: "0 4px 6px rgba(0,0,0,0.3)" }}
+      >
+        <IconEdit size={16} />
+      </ActionIcon>
+    </GameStatusMenu>
   );
 }
 
-const GameListGridItem = React.memo(({ gameListItem, isOwner, ownerUsername, onEdit }: GameListItemProps) => {
-  const isOwned = gameListItem.owned_on.length > 0;
-  return (
-    <ItemOverlay
-      name={gameListItem.title}
-      itemPageUrl={`/game/${gameListItem.game_id}/${gameListItem.game_slug}`}
-      itemCoverUrl={getIGDBImageURL(gameListItem.game_cover_image, IGDBImageSize.COVER_BIG_264_374)}
-      status={gameListItem.status_code}
-      rating={gameListItem.score}
-      actionSlot={
-        <>
-          {isOwned && <OwnedBadge score={gameListItem.score} />}
-          {gameListItem.description && (
-            <Box style={{ position: "absolute", bottom: 16, left: 16, zIndex: 20 }}>
+const GameListGridItem = React.memo(
+  ({ gameListItem, isOwner, ownerUsername, showStatus, onEdit }: GameListItemProps) => {
+    const isOwned = gameListItem.owned_on.length > 0;
+    return (
+      <ItemOverlay
+        name={gameListItem.title}
+        itemPageUrl={`/game/${gameListItem.game_id}/${gameListItem.game_slug}`}
+        onPreview={isOwner ? () => onEdit(gameListItem) : undefined}
+        itemCoverUrl={getIGDBImageURL(gameListItem.game_cover_image, IGDBImageSize.COVER_BIG_264_374)}
+        status={showStatus ? gameListItem.status_code : undefined}
+        rating={gameListItem.score}
+        markers={
+          (isOwned || gameListItem.description) && (
+            <>
+              {isOwned && <OwnedBadge />}
               <GameListNote gameListItem={gameListItem} isOwner={isOwner} ownerUsername={ownerUsername} />
-            </Box>
-          )}
-        </>
-      }
-      revealedActionSlot={isOwner ? <QuickActions gameListItem={gameListItem} onEdit={onEdit} /> : undefined}
-    />
-  );
-});
+            </>
+          )
+        }
+        revealedActionSlot={isOwner ? <QuickActions gameListItem={gameListItem} onEdit={onEdit} /> : undefined}
+      />
+    );
+  },
+);
 GameListGridItem.displayName = "GameListGridItem";
 
 const routeApi = getRouteApi("/game-list/$id/$slug");
-
-const FILTER_KEYS = [
-  "developer",
-  "publisher",
-  "platforms",
-  "genres",
-  "game_engines",
-  "game_modes",
-  "game_status",
-  "game_type",
-  "player_perspectives",
-  "release_date_after",
-  "release_date_before",
-] as const;
 
 export default function GameListPage(): React.JSX.Element {
   const { id } = routeApi.useParams();
@@ -191,31 +130,22 @@ export default function GameListPage(): React.JSX.Element {
   const searchSnapshot = JSON.stringify(search);
   const gameFilters = React.useMemo<GameListGameFilters>(() => {
     const current = JSON.parse(searchSnapshot) as Record<string, unknown>;
-    const filters: Record<string, unknown> = {};
-    for (const key of FILTER_KEYS) {
-      if (current[key] !== undefined) filters[key] = current[key];
-    }
-    filters.ordering = isGameListOrdering(current.ordering) ? current.ordering : DEFAULT_GAME_LIST_ORDERING;
-    return filters as GameListGameFilters;
+    return {
+      ...pickGameFilters(current),
+      ordering: isGameListOrdering(current.ordering) ? current.ordering : DEFAULT_GAME_LIST_ORDERING,
+    };
   }, [searchSnapshot]);
   // Replaces every filter at once (the drawer applies them together); `undefined` clears a key from the URL.
   const setGameFilters = (next: GameListGameFilters) =>
     update({
-      ...Object.fromEntries(FILTER_KEYS.map(key => [key, undefined])),
+      ...NO_GAME_FILTERS,
       ...next,
       ordering: next.ordering === DEFAULT_GAME_LIST_ORDERING ? undefined : next.ordering,
     });
-  const [titleInput, setTitleInput] = React.useState(typeof search.q === "string" ? search.q : "");
-  const [debouncedTitle] = useDebouncedValue(titleInput, 300);
-  React.useEffect(() => {
-    const next = debouncedTitle.trim() || undefined;
-    if (next !== (search.q as string | undefined)) update({ q: next });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the debounced input should drive the URL
-  }, [debouncedTitle]);
-  const queryFilters = React.useMemo(
-    () => ({ ...gameFilters, title: debouncedTitle.trim() || undefined }),
-    [gameFilters, debouncedTitle],
-  );
+  const setOrdering = (value: string | null) =>
+    update({ ordering: isGameListOrdering(value) && value !== DEFAULT_GAME_LIST_ORDERING ? value : undefined });
+  const { titleInput, setTitleInput, title } = useTitleParam();
+  const queryFilters = React.useMemo(() => ({ ...gameFilters, title }), [gameFilters, title]);
   // Status, filter and title changes drop `page` from the URL, which restarts pagination.
   const page = typeof search.page === "number" ? search.page : 1;
   const setPage = (next: number) => update({ page: next === 1 ? undefined : next }, { keepPage: true });
@@ -245,11 +175,11 @@ export default function GameListPage(): React.JSX.Element {
   };
 
   const clearFilters = () => {
-    update({ ...Object.fromEntries(FILTER_KEYS.map(key => [key, undefined])), status: undefined, q: undefined });
+    update({ ...NO_GAME_FILTERS, status: undefined, q: undefined });
     setTitleInput("");
   };
 
-  const removeFilter = (key: keyof GameListGameFilters) => {
+  const removeFilter = (key: ActiveFilterKey) => {
     update({ [key]: undefined });
   };
 
@@ -274,7 +204,7 @@ export default function GameListPage(): React.JSX.Element {
   };
 
   const [randomModalOpen, setRandomModalOpen] = React.useState(false);
-  const [editingGameId, setEditingGameId] = React.useState<number | null>(null);
+  const [editingEntry, setEditingEntry] = React.useState<GameList | null>(null);
 
   const pageTitle = isUserLoading
     ? t("gameList.loading")
@@ -283,7 +213,7 @@ export default function GameListPage(): React.JSX.Element {
   const allItems = gameListResults?.pages.flatMap(resultPage => resultPage.results) || [];
 
   const listColumns = React.useMemo(
-    () => createGameListColumns({ t, isOwner, ownerUsername: userDetails?.username, onEdit: setEditingGameId }),
+    () => createGameListColumns({ t, isOwner, ownerUsername: userDetails?.username, onEdit: setEditingEntry }),
     [t, isOwner, userDetails?.username],
   );
 
@@ -298,6 +228,12 @@ export default function GameListPage(): React.JSX.Element {
     { value: "created_at", label: t("filter.addedAsc") },
     { value: "-last_modified_at", label: t("filter.modifiedDesc") },
     { value: "last_modified_at", label: t("filter.modifiedAsc") },
+    { value: "-playtime", label: t("filter.playtimeDesc") },
+    { value: "playtime", label: t("filter.playtimeAsc") },
+    { value: "-completed_at", label: t("filter.completedDesc") },
+    { value: "completed_at", label: t("filter.completedAsc") },
+    { value: "-started_at", label: t("filter.startedDesc") },
+    { value: "started_at", label: t("filter.startedAsc") },
   ];
 
   const renderEmptyState = () => {
@@ -353,8 +289,11 @@ export default function GameListPage(): React.JSX.Element {
           isLoading={tableQuery.isLoading}
           isFetching={tableQuery.isFetching}
           emptyLabel={t("gameList.table.empty")}
+          sorting={{ value: gameFilters.ordering, onChange: setOrdering, columns: GAME_LIST_COLUMN_ORDERINGS }}
           onRowClick={row =>
-            navigate({ to: "/game/$id/$slug", params: { id: String(row.game_id), slug: row.game_slug } })
+            isOwner
+              ? setEditingEntry(row)
+              : navigate({ to: "/game/$id/$slug", params: { id: String(row.game_id), slug: row.game_slug } })
           }
         />
       );
@@ -389,7 +328,8 @@ export default function GameListPage(): React.JSX.Element {
             gameListItem={gameListItem}
             isOwner={isOwner}
             ownerUsername={userDetails?.username}
-            onEdit={setEditingGameId}
+            showStatus={!selectedGameStatus}
+            onEdit={setEditingEntry}
           />
         )}
       />
@@ -399,7 +339,7 @@ export default function GameListPage(): React.JSX.Element {
   return (
     <PageShell width="wide">
       <PageMeta title={pageTitle} />
-      <Stack gap={32}>
+      <Stack gap={20}>
         <Stack align="center" gap={20}>
           <Title
             order={1}
@@ -413,17 +353,13 @@ export default function GameListPage(): React.JSX.Element {
               i18nKey="gameList.title"
               ns="games"
               values={{ username: userDetails?.username }}
-              components={[<span style={{ color: "var(--mantine-color-primary-6)" }} key="username" />]}
+              components={[<span style={{ color: "var(--color-link)" }} key="username" />]}
             />
           </Title>
 
           {userDetails && (
             <Group gap={12} justify="center">
-              <SafeImage
-                src={userDetails.gravatar_url || undefined}
-                alt={t("gameList.stats.avatarAlt", { username: userDetails.username })}
-                style={{ width: 40, height: 40, borderRadius: 9999 }}
-              />
+              <UserAvatar name={userDetails.username} src={userDetails.gravatar_url} size={40} />
               <Text size="sm" c="dimmed">
                 {t("gameList.resultCount", { count: userDetails.game_list_statistics.total })}
                 {userDetails.game_list_statistics.mean_score > 0 &&
@@ -437,133 +373,67 @@ export default function GameListPage(): React.JSX.Element {
             onChange={setSelectedGameStatus}
             statistics={userDetails?.game_list_statistics}
           />
+        </Stack>
 
-          <Group w="100%" gap={12} align="center" wrap="wrap">
-            <TextInput
-              style={{ flex: "1 1 240px" }}
-              placeholder={t("filter.titlePlaceholder")}
-              aria-label={t("filter.titlePlaceholder")}
-              value={titleInput}
-              onChange={e => setTitleInput(e.currentTarget.value)}
-              leftSection={<IconSearch size={18} color="var(--color-text-400)" />}
-              rightSection={
-                titleInput ? (
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    size="sm"
-                    aria-label={t("searchBar.clear")}
-                    onClick={() => setTitleInput("")}
-                  >
-                    <IconX size={16} />
-                  </ActionIcon>
-                ) : null
-              }
-              styles={{
-                input: {
-                  background: "var(--color-background-100)",
-                  border: "1px solid var(--color-background-300)",
-                  borderRadius: "12px",
-                },
-              }}
-            />
-            <Select
-              aria-label={t("gameList.sortLabel")}
-              value={gameFilters.ordering ?? DEFAULT_GAME_LIST_ORDERING}
-              onChange={value =>
-                update({
-                  ordering: isGameListOrdering(value) && value !== DEFAULT_GAME_LIST_ORDERING ? value : undefined,
-                })
-              }
-              data={orderingOptions}
-              allowDeselect={false}
-              w={{ base: "100%", sm: 220 }}
-              styles={{
-                input: {
-                  background: "var(--color-background-100)",
-                  border: "1px solid var(--color-background-300)",
-                  borderRadius: "12px",
-                },
-              }}
-            />
-            <Group gap={8} wrap="nowrap">
-              <Indicator
-                label={activeFilterCount}
-                size={16}
-                disabled={activeFilterCount === 0}
-                color="var(--mantine-color-primary-6)"
+        <GamesToolbar
+          title={titleInput}
+          onTitleChange={setTitleInput}
+          ordering={gameFilters.ordering ?? DEFAULT_GAME_LIST_ORDERING}
+          orderingOptions={orderingOptions}
+          onOrderingChange={setOrdering}
+          activeFilterCount={activeFilterCount}
+          onOpenFilters={() => setFilterDrawerOpen(true)}
+        >
+          {isOwner && (
+            <>
+              <Button
+                variant="light"
+                size="sm"
+                leftSection={<IconDice5 size={18} />}
+                onClick={() => setRandomModalOpen(true)}
               >
-                <Tooltip label={t("search.filtersButton")} withArrow>
-                  <ActionIcon
-                    variant={activeFilterCount > 0 ? "filled" : "light"}
-                    color={activeFilterCount > 0 ? "indigo" : "gray"}
-                    size="lg"
-                    radius="md"
-                    aria-label={t("search.filtersButton")}
-                    onClick={() => setFilterDrawerOpen(true)}
-                  >
-                    <IconFilter size={20} />
-                  </ActionIcon>
-                </Tooltip>
-              </Indicator>
-              <ListViewModeToggle />
-              {isOwner && (
-                <>
-                  <Tooltip label={t("gameList.pickRandom")} withArrow>
+                {t("gameList.pickRandom")}
+              </Button>
+              <Menu position="bottom-end" shadow="md">
+                <Menu.Target>
+                  <Tooltip label={t("gameList.moreActions")} withArrow>
                     <ActionIcon
                       variant="light"
                       color="gray"
                       size="lg"
                       radius="md"
-                      aria-label={t("gameList.pickRandom")}
-                      onClick={() => setRandomModalOpen(true)}
+                      loading={isExporting}
+                      aria-label={t("gameList.moreActions")}
                     >
-                      <IconDice5 size={20} />
+                      <IconDots size={20} />
                     </ActionIcon>
                   </Tooltip>
-                  <Menu position="bottom-end" shadow="md">
-                    <Menu.Target>
-                      <Tooltip label={t("gameList.moreActions")} withArrow>
-                        <ActionIcon
-                          variant="light"
-                          color="gray"
-                          size="lg"
-                          radius="md"
-                          loading={isExporting}
-                          aria-label={t("gameList.moreActions")}
-                        >
-                          <IconDots size={20} />
-                        </ActionIcon>
-                      </Tooltip>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item component={Link} to="/import" leftSection={<IconUpload size={16} />}>
-                        {t("import.title")}
-                      </Menu.Item>
-                      <Menu.Item leftSection={<IconDownload size={16} />} onClick={handleExport}>
-                        {t("export.title")}
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                </>
-              )}
-            </Group>
-          </Group>
-
-          <ActiveFilterChips filters={gameFilters} onRemove={removeFilter} onClearAll={clearFilters} />
-
-          {resultCount !== undefined && (
-            <Text size="sm" c="dimmed" aria-live="polite">
-              {t("gameList.resultCount", { count: resultCount })}
-            </Text>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item component={Link} to="/import" leftSection={<IconUpload size={16} />}>
+                    {t("import.title")}
+                  </Menu.Item>
+                  <Menu.Item leftSection={<IconDownload size={16} />} onClick={handleExport}>
+                    {t("export.title")}
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            </>
           )}
-        </Stack>
+        </GamesToolbar>
 
-        <Panel
-          style={{
-            ...GRID_BOX_STYLE,
-          }}
-        >
+        {isNarrowed && (
+          <Stack align="center" gap={12}>
+            <ActiveFilterChips filters={gameFilters} onRemove={removeFilter} onClearAll={clearFilters} />
+            {resultCount !== undefined && (
+              <Text size="sm" c="dimmed" aria-live="polite">
+                {t("gameList.resultCount", { count: resultCount })}
+              </Text>
+            )}
+          </Stack>
+        )}
+
+        <Panel p={{ base: 12, sm: 24 }} style={GRID_BOX_STYLE}>
           {displayError ? (
             <ErrorState onRetry={() => (renderMode === "table" ? tableQuery.refetch() : refetch())} />
           ) : (
@@ -572,31 +442,26 @@ export default function GameListPage(): React.JSX.Element {
         </Panel>
       </Stack>
 
-      <Drawer
+      <GameFilterDrawer
         opened={filterDrawerOpen}
         onClose={() => setFilterDrawerOpen(false)}
-        position="right"
-        size="md"
-        title={
-          <Text fw={700} fz="xl" c="var(--color-text-900)">
-            {t("search.filtersButton")}
-          </Text>
-        }
-        padding="xl"
-        styles={{ body: { paddingBottom: "120px" } }}
-      >
-        <GameSearchFilter
-          orderingOptions={orderingOptions}
-          orderingClearable={false}
-          datePickerWithinPortal
-          initialFilters={gameFilters as Record<string, unknown>}
-          onSubmitHandlerCallback={handleApplyFilters}
-        />
-      </Drawer>
+        orderingOptions={orderingOptions}
+        orderingClearable={false}
+        datePickerWithinPortal
+        initialFilters={gameFilters as Record<string, unknown>}
+        onSubmitHandlerCallback={handleApplyFilters}
+      />
 
       {isOwner && <RandomPtpModal userId={userId} opened={randomModalOpen} onClose={() => setRandomModalOpen(false)} />}
 
-      {editingGameId && <GameListModal gameId={editingGameId} opened={true} onClose={() => setEditingGameId(null)} />}
+      {editingEntry && (
+        <GameListModal
+          gameId={editingEntry.game_id}
+          entry={editingEntry}
+          opened
+          onClose={() => setEditingEntry(null)}
+        />
+      )}
     </PageShell>
   );
 }

@@ -9,6 +9,7 @@ import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useLanguageStore } from "@/lib/languageStore";
 import { formatDisplayDate } from "@/utils/dateUtils";
 
+import { translateGameType } from "../utils/gameType";
 import { ExternalLinksSection } from "./ExternalLinksSection";
 
 interface GameInformationProps {
@@ -66,7 +67,12 @@ function GameTags<T>({
 
 function IgdbLink({ id, slug }: Readonly<{ id: string; slug: string }>) {
   return (
-    <a href={`https://www.igdb.com/games/${slug}`} target="_blank" rel="noopener noreferrer">
+    <a
+      href={`https://www.igdb.com/games/${slug}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{ color: "var(--color-link)" }}
+    >
       {id}
     </a>
   );
@@ -85,59 +91,7 @@ export default function GameInformation({ gameDetails }: Readonly<GameInformatio
     >
       <PanelHeader title={t("info.title")} />
       <Stack gap={12} p="md">
-        <GameInfoRow label={t("info.igdbId")}>
-          <IgdbLink id={gameDetails?.igdb_id?.toString() || ""} slug={gameDetails?.slug || ""} />
-        </GameInfoRow>
-        {language === "pl" && gameDetails?.title_en && (
-          <GameInfoRow label={t("info.titleEn")} value={gameDetails.title_en} />
-        )}
         <GameInfoRow label={t("info.releaseDate")} value={formatDisplayDate(gameDetails?.release_date) ?? undefined} />
-        <GameInfoRow label={t("info.gameStatus")} value={gameDetails?.game_status?.status || t("info.released")} />
-        <GameInfoRow label={t("info.gameType")} value={gameDetails?.game_type?.type} />
-        <GameInfoRow label={t("info.publisher")}>
-          {gameDetails?.publisher ? (
-            <Link
-              to={"/company/$id/$slug"}
-              params={{ id: gameDetails.publisher.id.toString(), slug: gameDetails.publisher.slug || "" }}
-              style={{ color: "var(--mantine-color-primary-6)", fontWeight: 600 }}
-            >
-              {gameDetails.publisher.name}
-            </Link>
-          ) : undefined}
-        </GameInfoRow>
-        <GameInfoRow label={t("info.developer")}>
-          {gameDetails?.developer ? (
-            <Link
-              to={"/company/$id/$slug"}
-              params={{ id: gameDetails.developer.id.toString(), slug: gameDetails.developer.slug || "" }}
-              style={{ color: "var(--mantine-color-primary-6)", fontWeight: 600 }}
-            >
-              {gameDetails.developer.name}
-            </Link>
-          ) : undefined}
-        </GameInfoRow>
-
-        <GameTags
-          title={t("info.genres")}
-          items={gameDetails?.genres}
-          renderItem={(genre: Genre) => (
-            <Text
-              component="span"
-              key={genre.id}
-              size="xs"
-              fw={500}
-              style={{
-                background: "var(--color-primary-tint-bg)",
-                color: "var(--color-primary-tint-text)",
-                border: "1px solid var(--color-primary-tint-border)",
-                borderRadius: 6,
-                padding: "2px 8px",
-              }}
-            >
-              {genre.name}
-            </Text>
-          )}
-        />
         <GameTags
           title={t("info.platforms")}
           items={gameDetails?.platforms}
@@ -148,9 +102,9 @@ export default function GameInformation({ gameDetails }: Readonly<GameInformatio
                 size="xs"
                 fw={500}
                 style={{
-                  background: "var(--color-secondary-tint-bg)",
-                  color: "var(--color-secondary-tint-text)",
-                  border: "1px solid var(--color-secondary-tint-border)",
+                  background: "var(--color-background-100)",
+                  color: "var(--color-text-700)",
+                  border: "1px solid var(--color-background-500)",
                   borderRadius: 6,
                   padding: "2px 8px",
                 }}
@@ -167,27 +121,57 @@ export default function GameInformation({ gameDetails }: Readonly<GameInformatio
             </Tooltip>
           )}
         />
+        <GameInfoRow label={t("info.developer")}>
+          {gameDetails?.developer ? (
+            <Link
+              to={"/company/$id/$slug"}
+              params={{ id: gameDetails.developer.id.toString(), slug: gameDetails.developer.slug || "" }}
+              style={{ color: "var(--color-link)", fontWeight: 600 }}
+            >
+              {gameDetails.developer.name}
+            </Link>
+          ) : undefined}
+        </GameInfoRow>
+        <GameInfoRow label={t("info.publisher")}>
+          {gameDetails?.publisher ? (
+            <Link
+              to={"/company/$id/$slug"}
+              params={{ id: gameDetails.publisher.id.toString(), slug: gameDetails.publisher.slug || "" }}
+              style={{ color: "var(--color-link)", fontWeight: 600 }}
+            >
+              {gameDetails.publisher.name}
+            </Link>
+          ) : undefined}
+        </GameInfoRow>
         <GameTags
-          title={t("info.engines")}
-          items={gameDetails?.game_engines}
-          renderItem={(engine: GameEngine) => (
+          title={t("info.genres")}
+          items={gameDetails?.genres}
+          renderItem={(genre: Genre) => (
             <Text
               component="span"
-              key={engine.id}
+              key={genre.id}
               size="xs"
               fw={500}
               style={{
                 background: "var(--color-background-100)",
                 color: "var(--color-text-700)",
-                border: "1px solid var(--color-background-300)",
+                border: "1px solid var(--color-background-500)",
                 borderRadius: 6,
                 padding: "2px 8px",
               }}
             >
-              {engine.name}
+              {genre.name}
             </Text>
           )}
         />
+        <GameInfoRow
+          label={t("info.gameType")}
+          value={gameDetails?.game_type && translateGameType(gameDetails.game_type.type)}
+        />
+        <GameInfoRow label={t("info.gameStatus")} value={gameDetails?.game_status?.status || t("info.released")} />
+        {language === "pl" && gameDetails?.title_en && (
+          <GameInfoRow label={t("info.titleEn")} value={gameDetails.title_en} />
+        )}
         <GameTags
           title={t("info.gameModes")}
           items={gameDetails?.game_modes}
@@ -200,7 +184,7 @@ export default function GameInformation({ gameDetails }: Readonly<GameInformatio
               style={{
                 background: "var(--color-background-100)",
                 color: "var(--color-text-700)",
-                border: "1px solid var(--color-background-300)",
+                border: "1px solid var(--color-background-500)",
                 borderRadius: 6,
                 padding: "2px 8px",
               }}
@@ -221,7 +205,7 @@ export default function GameInformation({ gameDetails }: Readonly<GameInformatio
               style={{
                 background: "var(--color-background-100)",
                 color: "var(--color-text-700)",
-                border: "1px solid var(--color-background-300)",
+                border: "1px solid var(--color-background-500)",
                 borderRadius: 6,
                 padding: "2px 8px",
               }}
@@ -230,8 +214,32 @@ export default function GameInformation({ gameDetails }: Readonly<GameInformatio
             </Text>
           )}
         />
+        <GameTags
+          title={t("info.engines")}
+          items={gameDetails?.game_engines}
+          renderItem={(engine: GameEngine) => (
+            <Text
+              component="span"
+              key={engine.id}
+              size="xs"
+              fw={500}
+              style={{
+                background: "var(--color-background-100)",
+                color: "var(--color-text-700)",
+                border: "1px solid var(--color-background-500)",
+                borderRadius: 6,
+                padding: "2px 8px",
+              }}
+            >
+              {engine.name}
+            </Text>
+          )}
+        />
 
         <ExternalLinksSection externalGames={externalGames} />
+        <GameInfoRow label={t("info.igdbId")}>
+          <IgdbLink id={gameDetails?.igdb_id?.toString() || ""} slug={gameDetails?.slug || ""} />
+        </GameInfoRow>
       </Stack>
     </Panel>
   );

@@ -1,26 +1,21 @@
 import { Box, Stack, Title, Text } from "@mantine/core";
-import { IconCheck, IconTrophy } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
+import { IconTrophy } from "@tabler/icons-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/components/ui/Button";
-import { useCurrentUserId } from "@/features/auth";
-import { useGetUserDetails } from "@/features/users/hooks/userQueries";
+import { GameListLinkButton } from "./GameListLinkButton";
 
 import styles from "./SuccessStep.module.css";
 
 interface SuccessStepProps {
   importedCount: number;
+  /** Matched games that were on the list already; they only got the store added to "owned on". */
+  alreadyAddedCount: number;
 }
 
 /** The final "import successful" card with a link back to the user's game list. */
-export const SuccessStep = ({ importedCount }: SuccessStepProps) => {
+export const SuccessStep = ({ importedCount, alreadyAddedCount }: SuccessStepProps) => {
   const { t } = useTranslation("games");
-  const currentUserId = useCurrentUserId();
-  const { data: userDetails } = useGetUserDetails(currentUserId || undefined);
-  const userSlug = userDetails?.slug || currentUserId?.toString() || "";
-
   return (
     <Box className={styles.card}>
       <Stack align="center" gap={24} className={styles.successCard}>
@@ -38,13 +33,12 @@ export const SuccessStep = ({ importedCount }: SuccessStepProps) => {
             {t("import.successPtpNote")}
           </Text>
         )}
-        {currentUserId && userSlug && (
-          <Link to="/game-list/$id/$slug" params={{ id: currentUserId.toString(), slug: userSlug }}>
-            <Button component="span" leftSection={<IconCheck size={16} />}>
-              {t("import.backButton")}
-            </Button>
-          </Link>
+        {alreadyAddedCount > 0 && (
+          <Text ta="center" c="dimmed">
+            {t("import.successAlreadyAdded", { count: alreadyAddedCount })}
+          </Text>
         )}
+        <GameListLinkButton />
       </Stack>
     </Box>
   );

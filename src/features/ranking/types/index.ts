@@ -22,12 +22,6 @@ export interface DuelResult {
   timestamp: number;
 }
 
-/** The current pair of items being compared. */
-export interface CurrentDuel {
-  itemA: RankedItem;
-  itemB: RankedItem;
-}
-
 /** Persistent ranking data for a single collection (Swiss Tournament format). */
 export interface RankingProfile {
   collectionId: number;
@@ -55,23 +49,13 @@ export type RankingSessionState = "idle" | "dueling" | "results";
 /** Progress information for the ranking session. */
 export interface RankingProgress {
   duelsCompleted: number;
-  /** Total duels across all planned rounds (floor(n/2) * totalRounds). */
-  totalDuels: number;
-  completionPercent: number;
+  /** Duels still to come in the current round and the rounds after it. */
+  duelsLeft: number;
+  /** 1-indexed. */
   currentRound: number;
   totalRounds: number;
-  /** 0-indexed position of the next duel within the current round. */
-  duelInRound: number;
-  /** Total duels in the current round (floor(n/2)). */
-  duelsInRound: number;
-}
-
-/** Confidence level based on number of matches played. */
-export type ConfidenceLevel = "low" | "medium" | "high";
-
-/** Abstract storage adapter — can be swapped from localStorage to API later. */
-export interface RankingStorageAdapter {
-  load(collectionId: number): RankingProfile | null;
-  save(collectionId: number, profile: RankingProfile): void;
-  remove(collectionId: number): void;
+  /** Rounds without the bonus ones, so a higher currentRound is a bonus round. */
+  plannedRounds: number;
+  /** Part of the current round that is done (0–1). */
+  roundCompletion: number;
 }

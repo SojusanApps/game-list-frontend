@@ -1,4 +1,16 @@
-import type { RankedItem, ConfidenceLevel } from "../types";
+import type { CollectionItem } from "@/client";
+
+import type { RankedItem } from "../types";
+
+const getPlace = ({ order }: CollectionItem): number => (order == null ? Infinity : Number(order));
+
+/** Sort collection items by their place in the collection. The API nests them in a collection in no set order. */
+export function sortByCollectionOrder(items: CollectionItem[]): CollectionItem[] {
+  return items.toSorted((a, b) => {
+    const [placeA, placeB] = [getPlace(a), getPlace(b)];
+    return placeA === placeB ? a.id - b.id : placeA - placeB;
+  });
+}
 
 /**
  * Sort ranked items by Elo rating descending.
@@ -17,27 +29,6 @@ export function sortByRating(items: RankedItem[]): RankedItem[] {
     }
     return b.matchesPlayed - a.matchesPlayed;
   });
-}
-
-/**
- * Determine confidence level for a single item's rating based on how many
- * matches it has played relative to the total number of items.
- *
- * Thresholds based on log₂(n):
- *   - low:    matchesPlayed < log₂(n)
- *   - medium: matchesPlayed < 2 * log₂(n)
- *   - high:   matchesPlayed >= 2 * log₂(n)
- */
-export function getConfidenceLevel(item: RankedItem, totalItems: number): ConfidenceLevel {
-  const logN = Math.max(Math.log2(totalItems), 1);
-
-  if (item.matchesPlayed < logN) {
-    return "low";
-  }
-  if (item.matchesPlayed < 2 * logN) {
-    return "medium";
-  }
-  return "high";
 }
 
 /**

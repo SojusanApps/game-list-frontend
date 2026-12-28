@@ -1,3 +1,12 @@
+.root {
+  /* Height of the sticky top bar, for whatever sticks right below it. */
+  --topbar-height: 77px;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
 .skipLink {
   position: absolute;
   left: 8px;
@@ -5,7 +14,7 @@
   z-index: 1000;
   padding: 8px 16px;
   border-radius: 8px;
-  background: var(--color-primary-600);
+  background: var(--color-primary-700);
   color: white;
 }
 

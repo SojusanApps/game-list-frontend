@@ -1,0 +1,18 @@
+.panel {
+  padding: 12px;
+}
+
+.scoreButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+
+.scoreButton:hover {
+  filter: brightness(1.06);
+  background: var(--color-background-200);
+}
