@@ -65,6 +65,15 @@ export default function ScreenshotModal({
     [screenshots.length],
   );
 
+  // The modal is mounted already open, so Mantine doesn't know what to give the focus back to.
+  const [opener] = React.useState(() => document.activeElement);
+  React.useEffect(
+    () => () => {
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    },
+    [opener],
+  );
+
   // Swipe left/right on touch screens; the arrow buttons stay as the visible alternative.
   const touchStartX = React.useRef<number | null>(null);
   const handleTouchStart = (e: React.TouchEvent) => {

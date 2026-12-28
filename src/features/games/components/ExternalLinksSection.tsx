@@ -21,6 +21,8 @@ import {
   IconBrandAmazon,
 } from "@/components/ui/CustomBrandIcons";
 
+import styles from "./ExternalLinksSection.module.css";
+
 const getBrandDetails = (source: string) => {
   const lowerSource = source.toLowerCase();
 
@@ -95,9 +97,9 @@ export function ExternalLinksSection({ externalGames }: Readonly<{ externalGames
                   size="xs"
                   fw={500}
                   style={{
-                    background: "var(--color-primary-chip-bg)",
-                    color: color,
-                    border: "1px solid var(--color-primary-chip-border)",
+                    background: "var(--color-background-100)",
+                    color: "var(--color-text-900)",
+                    border: "1px solid var(--color-background-500)",
                     borderRadius: 6,
                     padding: "2px 8px",
                     textDecoration: "none",
@@ -107,7 +109,10 @@ export function ExternalLinksSection({ externalGames }: Readonly<{ externalGames
                   }}
                 >
                   {extGame.external_game_source}
-                  <BrandIcon size={12} />
+                  {/* Brand colours are fixed, so they sit on white, where all of them stay visible. */}
+                  <span className={styles.brandIcon} style={{ color }}>
+                    <BrandIcon size={12} />
+                  </span>
                 </Text>
               ) : (
                 <Text
@@ -135,7 +140,7 @@ export function ExternalLinksSection({ externalGames }: Readonly<{ externalGames
                 fw={500}
                 style={{
                   background: "transparent",
-                  color: "var(--mantine-color-primary-7)",
+                  color: "var(--color-link)",
                   border: "none",
                   padding: "2px 4px",
                   cursor: "pointer",

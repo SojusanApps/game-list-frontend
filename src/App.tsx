@@ -20,6 +20,8 @@ export const router = createRouter({
     auth: undefined!,
   },
   defaultPreload: "intent",
+  // Result lists scroll with the page, so Back has to return to the same place in them.
+  scrollRestoration: true,
   defaultErrorComponent: RouteError,
 });
 

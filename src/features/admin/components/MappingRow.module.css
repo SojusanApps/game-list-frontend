@@ -1,0 +1,72 @@
+.row {
+  display: grid;
+  /* Fixed sides keep the columns in line when a row has no checkbox or no decision to make. */
+  grid-template-columns: 24px minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 170px) 120px;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+}
+
+.selected {
+  background: color-mix(in srgb, var(--color-link) 14%, transparent);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.arrow {
+  color: var(--color-text-400);
+}
+
+.game {
+  color: var(--color-text-900);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The store title, the game and the submitter go below each other; the checkbox and the buttons keep the sides. */
+@media (max-width: 61.99em) {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+  }
+
+  .arrow {
+    display: none;
+  }
+
+  .store,
+  .target,
+  .author {
+    grid-column: 2;
+  }
+
+  .actions {
+    grid-column: 3;
+    grid-row: 1 / span 3;
+  }
+
+  .select {
+    grid-row: 1 / span 3;
+  }
+}
+
+/* Phones have no room for the buttons beside the titles. */
+@media (max-width: 36em) {
+  .row {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .select {
+    align-self: start;
+    grid-row: auto;
+    padding-top: 2px;
+  }
+
+  .actions {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: end;
+  }
+}

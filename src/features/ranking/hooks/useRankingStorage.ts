@@ -1,31 +1,16 @@
-import { useCallback, useMemo } from "react";
-
 import { useRankingStore } from "../store/rankingStore";
 import type { RankingProfile } from "../types";
+import type { RankingSession } from "../utils/rankingSession";
 
-/**
- * Hook providing read/write access to a pairwise ranking profile for a collection.
- * Uses the Zustand ranking store under the hood via an adapter that can be swapped later.
- */
+/** Read and write access to the stored pairwise ranking of a collection. */
 export function useRankingStorage(collectionId: number) {
-  const loadProfile = useCallback((): RankingProfile | null => {
-    return useRankingStore.getState().loadProfile(collectionId);
-  }, [collectionId]);
+  const profile = useRankingStore((state): RankingProfile | null => state.profiles[collectionId] ?? null);
+  const storeProfile = useRankingStore(state => state.saveProfile);
 
-  const saveProfile = useCallback(
-    (profile: RankingProfile): void => {
-      useRankingStore.getState().saveProfile(collectionId, { ...profile, updatedAt: new Date().toISOString() });
-    },
-    [collectionId],
-  );
+  const saveProfile = (session: RankingSession): void => {
+    const now = new Date().toISOString();
+    storeProfile(collectionId, { ...session, collectionId, createdAt: profile?.createdAt ?? now, updatedAt: now });
+  };
 
-  const deleteProfile = useCallback((): void => {
-    useRankingStore.getState().deleteProfile(collectionId);
-  }, [collectionId]);
-
-  const hasExistingProfile = useMemo((): boolean => {
-    return useRankingStore.getState().loadProfile(collectionId) !== null;
-  }, [collectionId]);
-
-  return { loadProfile, saveProfile, deleteProfile, hasExistingProfile };
+  return { profile, saveProfile };
 }

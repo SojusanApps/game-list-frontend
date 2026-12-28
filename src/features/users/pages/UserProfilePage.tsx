@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
 import { Panel } from "@/components/ui/Panel";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useCurrentUserId } from "@/features/auth";
 import { ReportButton } from "@/features/moderation/components/ReportButton";
 import { WarnAndRemoveButton } from "@/features/moderation/components/WarnAndRemoveButton";
@@ -37,6 +37,23 @@ export default function UserProfilePage(): React.JSX.Element {
     : t("profile.pageTitle", { username: userDetails?.username });
 
   const isOwnProfile = Number(currentUserId) === Number(validUserId);
+
+  const compareLink = currentUserId && (
+    <Link
+      to="/game-list/compare/$firstUserId/$firstUserSlug/$secondUserId/$secondUserSlug"
+      params={{
+        firstUserId: String(currentUserId),
+        firstUserSlug: currentUserDetails?.slug ?? "",
+        secondUserId: id,
+        secondUserSlug: slug,
+      }}
+      style={{ width: "100%", textDecoration: "none" }}
+    >
+      <Button component="span" fullWidth>
+        {t("profile.compareButton")}
+      </Button>
+    </Link>
+  );
 
   return (
     <PageShell width="default">
@@ -74,11 +91,9 @@ export default function UserProfilePage(): React.JSX.Element {
                     border: "1px solid var(--color-background-200)",
                   }}
                 >
-                  <SafeImage
-                    style={{ width: "100%", aspectRatio: "1/1", objectFit: "cover", display: "block" }}
-                    src={userDetails?.gravatar_url || undefined}
-                    alt={t("profile.userAvatarAlt")}
-                  />
+                  <Box style={{ aspectRatio: "1/1" }}>
+                    <UserAvatar name={userDetails?.username} src={userDetails?.gravatar_url} size="fill" />
+                  </Box>
                   <Group gap={4} style={{ position: "absolute", top: 8, right: 8 }}>
                     <ReportButton
                       targetType={TargetTypeEnum.AVATAR}
@@ -100,6 +115,7 @@ export default function UserProfilePage(): React.JSX.Element {
                     currentUserId={currentUserId}
                     userId={validUserId}
                     username={userDetails?.username}
+                    friendAction={compareLink}
                   />
                 )}
 
@@ -108,7 +124,7 @@ export default function UserProfilePage(): React.JSX.Element {
                   params={{ id, slug }}
                   style={{ width: "100%", textDecoration: "none" }}
                 >
-                  <Button component="span" fullWidth variant="default">
+                  <Button component="span" fullWidth variant={isOwnProfile ? "default" : "outline"}>
                     {t("profile.gameListButton")}
                   </Button>
                 </Link>
@@ -123,25 +139,15 @@ export default function UserProfilePage(): React.JSX.Element {
                   </Button>
                 </Link>
 
-                {!isOwnProfile && currentUserId && (
-                  <Link
-                    to={"/game-list/compare/$firstUserId/$firstUserSlug/$secondUserId/$secondUserSlug"}
-                    params={{
-                      firstUserId: String(currentUserId),
-                      firstUserSlug: currentUserDetails?.slug ?? "",
-                      secondUserId: id,
-                      secondUserSlug: slug,
-                    }}
-                    style={{ width: "100%", textDecoration: "none" }}
-                  >
-                    <Button component="span" fullWidth variant="outline">
-                      {t("profile.compareButton")}
-                    </Button>
-                  </Link>
-                )}
-
                 <UserProfileInformation userDetails={userDetails} />
-                {userDetails && <AdminActionsPanel userId={validUserId} isTargetStaff={!!userDetails.is_staff} />}
+                {userDetails && (
+                  <AdminActionsPanel
+                    userId={validUserId}
+                    isTargetStaff={!!userDetails.is_staff}
+                    isBanned={!!userDetails.is_banned}
+                    banReason={userDetails.ban_reason}
+                  />
+                )}
                 <UserFriendsList userDetails={userDetails} />
               </Stack>
             </Grid.Col>
@@ -187,7 +193,7 @@ export default function UserProfilePage(): React.JSX.Element {
                     <Link
                       to={"/game-list/$id/$slug"}
                       params={{ id, slug }}
-                      style={{ fontSize: 13, fontWeight: 500, color: "var(--mantine-color-primary-6)" }}
+                      style={{ fontSize: 13, fontWeight: 500, color: "var(--color-link)" }}
                     >
                       {t("profile.viewHistory")}
                     </Link>

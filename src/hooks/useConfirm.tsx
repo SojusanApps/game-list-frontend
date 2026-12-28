@@ -51,5 +51,5 @@ export function useConfirm() {
     />
   );
 
-  return { confirm, confirmModal };
+  return { confirm, confirmModal, isConfirming: options !== null };
 }

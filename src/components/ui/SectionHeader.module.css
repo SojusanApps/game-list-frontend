@@ -5,9 +5,9 @@
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
-  color: var(--mantine-color-primary-6);
+  color: var(--color-link);
   transition: color 150ms;
 }
 .viewMoreLink:hover {
-  color: var(--mantine-color-primary-7);
+  text-decoration: underline;
 }

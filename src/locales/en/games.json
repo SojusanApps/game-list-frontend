@@ -11,15 +11,23 @@
     "loading": "Loading Game...",
     "followGame": "Follow game to get notifications",
     "unfollowGame": "Unfollow game",
-    "editListEntry": "Edit List Entry",
-    "addListEntry": "Add List Entry",
     "addToCollection": "Add to Collection",
     "tabMain": "Information",
     "tabRelated": "Related Games",
     "tabScreenshots": "Screenshots",
     "tabVideos": "Videos",
     "addedToList": "Added to your list as {{status}}",
-    "setStatus": "Set status"
+    "setStatus": "Set status",
+    "addToPlanned": "Add to Plan to Play",
+    "myScore": "My score",
+    "rate": "Rate",
+    "editDetails": "Edit details",
+    "myEntry": "My entry",
+    "playtimeHours": "{{hours}} h played",
+    "completedOn": "completed {{date}}",
+    "startedOn": "started {{date}}",
+    "changeStatusFor": "{{title}}: {{status}}. Change status",
+    "addToListFor": "Add {{title}} to your list"
   },
   "info": {
     "title": "Information",
@@ -39,18 +47,24 @@
   },
   "stats": {
     "score": "Score",
-    "ratings": "ratings",
     "ranked": "Ranked",
     "popularity": "Popularity",
     "members": "Members",
-    "notAvailable": "N/A"
+    "ratings_one": "{{count}} rating",
+    "ratings_other": "{{count}} ratings",
+    "notRated": "Not rated yet"
   },
   "review": {
     "score": "Score",
     "readFull": "Read Full Review",
     "showLess": "Show Less",
     "noReviews": "No reviews yet.",
-    "noReviewsInLanguage": "No reviews in this language."
+    "noReviewsIn": {
+      "en": "No reviews in English yet.",
+      "pl": "No reviews in Polish yet."
+    },
+    "showOtherLanguages_one": "Show {{count}} in another language",
+    "showOtherLanguages_other": "Show {{count}} in other languages"
   },
   "recommendation": {
     "recommended": "Recommended",
@@ -87,8 +101,6 @@
     "validationRecommendationRequired": "Recommendation is required",
     "languageQuestion": "Which language is your review written in?",
     "languageHint": "Pick the language you will write in. Readers can filter reviews by language.",
-    "languageLabel": "Language",
-    "changeLanguage": "Change review language",
     "validationLanguageRequired": "Review language is required",
     "reviewLabel": "Review",
     "deleteConfirmTitle": "Delete your review?",
@@ -122,11 +134,7 @@
     "pendingSuggestionNotice": "You already have a pending suggestion for this field — see it in the history above.",
     "withdrawButton": "Withdraw",
     "acceptButton": "Accept",
-    "rejectButton": "Reject",
-    "confirmAcceptButton": "Confirm Accept",
-    "confirmRejectButton": "Confirm Reject",
     "acceptConfirmText": "This will immediately apply the suggested value to the game. Are you sure?",
-    "rejectReasonPlaceholder": "Optional reason...",
     "proposedValuePlaceholder": "Enter the corrected summary...",
     "validationRequired": "Proposed value is required",
     "validationTooLong": "Proposed value must be at most {{max}} characters",
@@ -137,8 +145,13 @@
     "withdrawSuccess": "Translation suggestion withdrawn",
     "acceptSuccess": "Translation suggestion accepted",
     "rejectSuccess": "Translation suggestion rejected",
-    "errorTitle": "Error",
-    "errorMessage": "An error occurred"
+    "sideBySideTab": "Side by side",
+    "noCurrentValue": "There is no translation yet.",
+    "correctButton": "Correct",
+    "discardCorrectionButton": "Discard correction",
+    "acceptCorrectedButton": "Accept corrected",
+    "correctionLabel": "Corrected text",
+    "correctionHint": "This text will be saved instead of the suggested one."
   },
   "reviewsPage": {
     "title": "Reviews",
@@ -184,13 +197,13 @@
   "filter": {
     "sortBy": "Sort Results By",
     "sortPlaceholder": "Select ordering ...",
-    "createdAt": "Created at",
-    "createdAtDesc": "Created at (Descending)",
-    "rankPosition": "Rank position",
-    "rankPositionDesc": "Rank position (Descending)",
+    "createdAt": "Date added (Oldest first)",
+    "createdAtDesc": "Date added (Newest first)",
+    "rankPosition": "Ranking (Best first)",
+    "rankPositionDesc": "Ranking (Lowest first)",
     "popularityAsc": "Popularity",
-    "popularity": "Popularity",
-    "popularityDesc": "Popularity (Descending)",
+    "popularity": "Popularity (Highest first)",
+    "popularityDesc": "Popularity (Lowest first)",
     "titleAsc": "Title (A-Z)",
     "titleDesc": "Title (Z-A)",
     "scoreDesc": "Score (High to Low)",
@@ -232,7 +245,15 @@
     "titlePlaceholder": "Search by title...",
     "applyFilters": "Apply Filters",
     "removeFilter": "Remove filter: {{name}}",
-    "reset": "Reset"
+    "reset": "Clear",
+    "relevance": "Relevance",
+    "advanced": "Advanced",
+    "playtimeDesc": "Playtime (longest first)",
+    "playtimeAsc": "Playtime (shortest first)",
+    "completedDesc": "Date completed (newest first)",
+    "completedAsc": "Date completed (oldest first)",
+    "startedDesc": "Date started (newest first)",
+    "startedAsc": "Date started (oldest first)"
   },
   "home": {
     "title": "Track, rate and discover games",
@@ -250,10 +271,19 @@
     "releasingSoon": "Releasing this week",
     "releasingSoonSub": "Games coming out in the next 7 days",
     "carouselPrevious": "Previous slide",
-    "carouselNext": "Next slide"
+    "carouselNext": "Next slide",
+    "playingNow": "Playing now",
+    "trackedSoon": "Coming soon for you",
+    "trackedSoonSub": "Games you follow or plan to play",
+    "whatsNext": "What's next?",
+    "whatsNextSub": "A random pick from your Plan to Play games",
+    "friendsActivity": "Friends' activity",
+    "greeting": "Hi, {{username}}!",
+    "emptyTitle": "Start your list",
+    "emptyDescription": "Add the games you play, or import them from a store."
   },
   "search": {
-    "title": "Search Engine",
+    "title": "Discover games",
     "noResults": "No results",
     "noResultsFound": "No results found for your search.",
     "readyToExplore": "Ready to explore?",
@@ -288,7 +318,35 @@
       "inactive": "Inactive"
     },
     "categoryLabel": "Search category",
-    "filtersCleared": "Game filters were cleared because they only apply to games."
+    "filtersCleared": "Game filters were cleared because they only apply to games.",
+    "resultCount": {
+      "games_one": "{{count}} game",
+      "games_other": "{{count}} games",
+      "companies_one": "{{count}} company",
+      "companies_other": "{{count}} companies",
+      "users_one": "{{count}} user",
+      "users_other": "{{count}} users"
+    },
+    "tooManyResults": "Over {{limit}} games match. Narrow your search to see the rest."
+  },
+  "preview": {
+    "title": "Game preview",
+    "close": "Close preview",
+    "previous": "Previous game",
+    "next": "Next game",
+    "openPage": "Game page",
+    "media": "Videos and screenshots",
+    "loadError": "Couldn't load the game preview",
+    "noMedia": "This game doesn't have any videos or screenshots yet.",
+    "unnamedVideo": "Video",
+    "searchGameplay": "Search for gameplay on YouTube",
+    "enlargeScreenshot": "Enlarge screenshot {{index}}",
+    "showScreenshot": "Show screenshot {{index}}",
+    "screenshotPosition": "Screenshot {{current}} of {{total}}",
+    "rank": "#{{rank}} in the ranking",
+    "members_one": "on {{count}} person's list",
+    "members_other": "on {{count}} people's lists",
+    "baseGame": "Base game:"
   },
   "calendar": {
     "title": "Release Calendar",
@@ -314,13 +372,16 @@
     "dayNoReleases": "No releases for this day.",
     "releasesFor": "Releases for",
     "pickDate": "Pick a date",
-    "seeAll": "See all",
     "previousPeriod": "Previous period",
     "nextPeriod": "Next period",
-    "agendaSeeAll_one": "See all {{count}} game",
-    "agendaSeeAll_other": "See all {{count}} games",
     "agendaEmpty": "No releases in this period.",
-    "moreGames": "+ more"
+    "moreGames_one": "+{{count}} more",
+    "moreGames_other": "+{{count}} more",
+    "moreGamesOn_one": "Show {{count}} more game releasing on {{date}}",
+    "moreGamesOn_other": "Show {{count}} more games releasing on {{date}}",
+    "onlyMine": "Only mine",
+    "onlyMineHint": "Games you follow or plan to play",
+    "onlyMineEmpty": "None of the games you follow or plan to play come out in this period."
   },
   "company": {
     "loading": "Loading Company...",
@@ -336,7 +397,7 @@
     "title": "<0>{{username}}</0>'s Game List",
     "pageTitle": "{{username}}'s Game List",
     "randomPtp": "Don't know what to play next? Pick a random game from your Plan to Play list!",
-    "pickRandom": "Pick Random Game",
+    "pickRandom": "Pick a game for me",
     "noRandomPtp": "You must add games to your Plan to Play list first.",
     "fetchError": "Error: {{message}}",
     "table": {
@@ -347,7 +408,11 @@
       "edit": "Edit entry",
       "empty": "No games in this list",
       "note": "Note",
-      "owned": "Owned"
+      "owned": "Owned",
+      "playtime": "Playtime",
+      "started": "Started",
+      "completed": "Completed",
+      "hours": "{{hours}} h"
     },
     "resultCount_one": "{{count}} game",
     "resultCount_other": "{{count}} games",
@@ -418,7 +483,7 @@
     "noVideosDescription": "This game doesn't have any videos yet."
   },
   "searchBar": {
-    "placeholder": "Search for a game... (press /)",
+    "placeholder": "Search for a game",
     "searching": "Searching...",
     "noResults": "No results found",
     "advancedSearch": "Advanced Search",
@@ -430,9 +495,7 @@
   },
   "import": {
     "title": "Import Games",
-    "importButton": "Import {{count}} Games",
     "successTitle": "Import Successful!",
-    "successMessage": "Successfully imported {{count}} games to your list.",
     "successPtpNote": "They were added as Plan to Play. Change their status, score or notes from your game list.",
     "successNone": "No new games were added to your list.",
     "backButton": "Back to Game List",
@@ -449,42 +512,42 @@
     "matchTitleSearchPlaceholder": "Search titles or IDs...",
     "matchTitleSearchEmpty": "No titles match your search",
     "platformSync": {
-      "label": "Import from a store (requires the GameList browser extension)",
-      "success_one": "{{platform}}: added {{count}} game to your list, {{alreadyAdded}} were already there. {{unmatched}} left to match by title.",
-      "success_other": "{{platform}}: added {{count}} games to your list, {{alreadyAdded}} were already there. {{unmatched}} left to match by title.",
-      "notLoggedInTitle": "Not logged in to {{platform}}",
+      "label": "Import from a store",
       "notLoggedIn": "Log in to {{platform}} in this browser first, then try again.",
       "loginLink": "Open login page",
-      "errorTitle": "{{platform}} sync failed",
       "errorUnknown": "Something went wrong while reading your library.",
       "progressLabel": "{{platform}} sync progress",
       "stage": {
         "starting": "Starting…",
         "collection": "Reading your library",
         "wishlist": "Reading your wishlist",
-        "resolving": "Identifying games"
+        "resolving": "Identifying games",
+        "adding": "Adding to your list"
       },
-      "notInstalled": "The GameList browser extension was not detected.",
-      "outdated": "Your GameList browser extension is out of date. Update it to read your store library.",
       "getItOn": "Get it on",
       "chromeStore": "Chrome Web Store",
-      "firefoxStore": "Firefox Add-ons"
+      "firefoxStore": "Firefox Add-ons",
+      "installStep": "1. Install the GameList browser extension",
+      "updateStep": "1. Update the GameList browser extension",
+      "installHint": "It reads your library in the store and passes it on to your list. Reload this page once it is installed.",
+      "chooseStep": "2. Then choose a store",
+      "errorTimeout": "The browser extension stopped responding. Refresh the page and try again.",
+      "errorSaving": "Saving stopped after {{done}} of {{total}} items. Import the store again to finish; nothing will be added twice."
     },
     "matchButton": "Match Titles",
     "stepTitles": "Titles",
     "stepMatch": "Match",
     "matchTitle": "Match Your Titles",
-    "matchDescription": "Select a title, then search the catalogue (with any filters) and click the right game. Titles left unmatched will be skipped.",
+    "matchDescription": "Titles that belong to exactly one game can be accepted all at once. For the others, select a title, search the catalogue and click the right game. Titles left unmatched will be skipped.",
     "matchPtpNotice": "Matched games are added to your list as Plan to Play. You can change the status, score and notes afterwards.",
     "matchProgress": "{{done}} of {{total}} handled",
     "matchSearchPlaceholder": "Search the catalogue...",
     "matchSelectTitleFirst": "Select a title on the left to search",
-    "matchAllHandled": "Every title is handled. Press Continue.",
+    "matchAllHandled": "All titles are handled. You can move on.",
     "matchNotAGameMarked": "Not a game, will not be imported again",
     "matchSkipped": "Will be skipped",
     "matchHideTitles": "Hide titles",
     "matchShowTitles": "Show titles",
-    "matchActiveTitle": "Matching: {{title}}",
     "stepDuplicates": "Duplicates",
     "continueButton": "Continue",
     "backStepButton": "Back",
@@ -498,8 +561,32 @@
     "leaveMessage": "Your matched titles and settings will be lost. This can't be undone.",
     "leaveConfirm": "Leave",
     "stay": "Stay",
-    "userNotIdentified": "User not identified.",
-    "errorTitle": "Error"
+    "importButton_one": "Import {{count}} game",
+    "importButton_other": "Import {{count}} games",
+    "successMessage_one": "Successfully imported {{count}} game to your list.",
+    "successMessage_other": "Successfully imported {{count}} games to your list.",
+    "successAlreadyAdded_one": "{{count}} matched game was already on your list; its store is now saved.",
+    "successAlreadyAdded_other": "{{count}} matched games were already on your list; their stores are now saved.",
+    "entriesAllRecognised": "No games are left to match.",
+    "matchSuggestion": "Suggestion: {{title}}",
+    "matchAccept": "Accept",
+    "matchAcceptLabel": "Accept the suggestion: {{title}}",
+    "matchAcceptCertain_one": "Accept {{count}} certain match",
+    "matchAcceptCertain_other": "Accept {{count}} certain matches",
+    "matchSeveralGames_one": "{{count}} game has this title, choose the right one",
+    "matchSeveralGames_other": "{{count}} games have this title, choose the right one",
+    "summary": {
+      "label": "Results by store",
+      "emptyLibrary": "No games were found on this account.",
+      "added_one": "{{count}} game added",
+      "added_other": "{{count}} games added",
+      "alreadyAdded_one": "{{count}} already on your list",
+      "alreadyAdded_other": "{{count}} already on your list",
+      "skipped_one": "{{count}} skipped (not a game)",
+      "skipped_other": "{{count}} skipped (not games)",
+      "toMatch_one": "{{count}} to match",
+      "toMatch_other": "{{count}} to match"
+    }
   },
   "export": {
     "title": "Export Game List",
@@ -512,10 +599,18 @@
     "loading": "Loading comparison...",
     "gameColumn": "Game",
     "scoreColumn": "Score",
-    "bothHave": "Both Have",
+    "bothHave": "On both lists",
     "onlyFirstUser": "Only {{username}}",
     "onlySecondUser": "Only {{username}}",
-    "emptySection": "No games in this section."
+    "emptySection": "No games in this section.",
+    "summary": "Summary",
+    "commonGames": "Games in common",
+    "agreement": "Score agreement",
+    "agreementBasis_one": "from {{count}} game you both rated",
+    "agreementBasis_other": "from {{count}} games you both rated",
+    "noAgreement": "No game rated by both yet",
+    "biggestDifferences": "Biggest differences",
+    "noDifferences": "The scores do not differ."
   },
   "reviewLanguage": {
     "all": "All",
@@ -530,5 +625,22 @@
     "oldest": "Oldest first",
     "scoreDesc": "Reviewer score: high to low",
     "scoreAsc": "Reviewer score: low to high"
+  },
+  "gameType": {
+    "mainGame": "Main game",
+    "dlc": "DLC",
+    "expansion": "Expansion",
+    "bundle": "Bundle",
+    "standaloneExpansion": "Standalone expansion",
+    "mod": "Mod",
+    "episode": "Episode",
+    "season": "Season",
+    "remake": "Remake",
+    "remaster": "Remaster",
+    "expandedGame": "Expanded game",
+    "port": "Port",
+    "fork": "Fork",
+    "pack": "Pack / Add-on",
+    "update": "Update"
   }
 }

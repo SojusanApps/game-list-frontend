@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "Sojusan GameList API",
-        "version": "6.2.1",
+        "version": "6.3.0",
         "description": "Application to manage game lists."
     },
     "paths": {
@@ -29,11 +29,85 @@
                     },
                     {
                         "in": "query",
+                        "name": "developer",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by developer name (English or Polish, case-insensitive substring match)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "external_games",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by external game source (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
                         "name": "game",
                         "schema": {
                             "type": "string"
                         },
                         "description": "Filter by game ID. Returns only items linked to that game."
+                    },
+                    {
+                        "in": "query",
+                        "name": "game_engines",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by game engine name (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
+                        "name": "game_modes",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by game mode (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
+                        "name": "game_status",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by game release status (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
+                        "name": "game_type",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by game type (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
+                        "name": "genres",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by genre name (English or Polish). Can be specified multiple times."
                     },
                     {
                         "in": "query",
@@ -57,7 +131,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "Order results by field. Accepted values: order, -order, created_at, -created_at, tier, -tier. Prefix with '-' for descending order."
+                        "description": "Order results by field. Accepted values: order, -order, created_at, -created_at, tier, -tier, title, -title, release_date, -release_date, rank_position, -rank_position, my_score, -my_score. Prefix with '-' for descending order. rank_position is a rank: 1 is the best. my_score is the authenticated user's own score for the game. Items without a value always come last; ties keep the collection's order. An explicit ordering replaces the best-match-first order of the `title` filter."
                     },
                     {
                         "name": "page",
@@ -70,11 +144,65 @@
                     },
                     {
                         "in": "query",
+                        "name": "platforms",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by platform name (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
+                        "name": "player_perspectives",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "description": "Filter by player perspective (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
+                        "name": "publisher",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by publisher name (English or Polish, case-insensitive substring match)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "release_date_after",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter games released on or after this date (YYYY-MM-DD)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "release_date_before",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter games released on or before this date (YYYY-MM-DD)."
+                    },
+                    {
+                        "in": "query",
                         "name": "tier",
                         "schema": {
                             "type": "string"
                         },
                         "description": "Filter by tier label (e.g. S, A, B). Only relevant for TIER_LIST collections. Can be specified multiple times to match several tiers."
+                    },
+                    {
+                        "in": "query",
+                        "name": "title",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by game title using fuzzy trigram similarity (supports typos and partial matches)."
                     }
                 ],
                 "tags": [
@@ -755,7 +883,7 @@
         "/api/collection/collections/{id}/items/{item_id}/reorder/": {
             "post": {
                 "operationId": "collection_collections_items_reorder_create",
-                "description": "Move a single item to a new position within its current tier using fractional indexing. The server calculates a new fractional order value based on the target position and its neighbors; no other items are modified. Position is 0-based: 0 places the item at the top of the tier.",
+                "description": "Move a single item to a new position within its current tier using fractional indexing. The server calculates a new fractional order value based on the target position and its neighbors. Other items keep their order values, unless there is no room left between the neighbors: then the tier is renumbered. Position is 0-based: 0 places the item at the top of the tier.",
                 "parameters": [
                     {
                         "in": "path",
@@ -1730,6 +1858,14 @@
                     },
                     {
                         "in": "query",
+                        "name": "friends",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "Set to true to list only entries of the authenticated user's friends. Anonymous visitors get an empty list."
+                    },
+                    {
+                        "in": "query",
                         "name": "game",
                         "schema": {
                             "type": "string"
@@ -1779,6 +1915,14 @@
                             }
                         },
                         "description": "Filter by game type (English or Polish). Can be specified multiple times."
+                    },
+                    {
+                        "in": "query",
+                        "name": "games",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by several game IDs, separated by commas (e.g. `games=1,2,3`)."
                     },
                     {
                         "in": "query",
@@ -2264,6 +2408,33 @@
                 }
             }
         },
+        "/api/game/game-lists/game-ids/": {
+            "get": {
+                "operationId": "game_game_lists_game_ids_retrieve",
+                "description": "Return the ids of all games on the authenticated user's game list, without pagination. Use it to mark games the user already has.",
+                "tags": [
+                    "game"
+                ],
+                "security": [
+                    {
+                        "keycloakAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GameListGameIds"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/game/game-lists/random-ptp/": {
             "get": {
                 "operationId": "game_game_lists_random_ptp_retrieve",
@@ -2294,7 +2465,7 @@
         "/api/game/game-lists/store-import/": {
             "post": {
                 "operationId": "game_game_lists_store_import_create",
-                "description": "Import a store library read by the browser extension (Platform Sync). Each entry is matched by its store id: first against IGDB's external games, then against accepted Store Mappings, then against the user's own pending ones; an id that points at more than one game counts as unmatched. Matched games that are not on the authenticated user's game list are added as Plan to Play, unscored, with `owned_on` set to the store only for owned (not wishlisted) games. For a matched game already on the list nothing changes except that an owned game's store is appended to `owned_on`. Unmatched entries are returned so the client can run the title match step on them. Entries a Store Mapping marks as not a game are skipped and returned as `skipped`.",
+                "description": "Import a store library read by the browser extension (Platform Sync). Each entry is matched by its store id: first against IGDB's external games, then against accepted Store Mappings, then against the user's own pending ones; an id that points at more than one game counts as unmatched. Matched games that are not on the authenticated user's game list are added as Plan to Play, unscored, with `owned_on` set to the store only for owned (not wishlisted) games. For a matched game already on the list nothing changes except that an owned game's store is appended to `owned_on`. Unmatched entries are returned so the client can run the title match step on them, each with the catalogue games that have exactly the same title. Entries a Store Mapping marks as not a game are skipped and returned as `skipped`.",
                 "tags": [
                     "game"
                 ],
@@ -2340,7 +2511,7 @@
         "/api/game/game-lists/store-link/": {
             "post": {
                 "operationId": "game_game_lists_store_link_create",
-                "description": "Match store entries by hand to games that are already on the authenticated user's game list. Each match is recorded as a pending Store Mapping of the user, and for an owned (not wishlisted) entry the store is appended to `owned_on`. Nothing else of the game list entry changes; a game that is not on the list is ignored.",
+                "description": "Apply the matches the authenticated user made by hand for store entries. A game that is not on their game list is added as Plan to Play, unscored; for one already on it nothing changes except `owned_on`. For an owned (not wishlisted) entry the store is appended to `owned_on`. Each match is recorded as a pending Store Mapping of the user. All matches are applied or none, and sending the same ones again is safe.",
                 "tags": [
                     "game"
                 ],
@@ -2370,8 +2541,15 @@
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No response body"
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StoreLinkResponse"
+                                }
+                            }
+                        },
+                        "description": ""
                     }
                 }
             }
@@ -3380,7 +3558,7 @@
                         "schema": {
                             "type": "string"
                         },
-                        "description": "Order results by field. Accepted values: rank_position, -rank_position, popularity, -popularity, release_date, -release_date, created_at, -created_at. Prefix with '-' for descending."
+                        "description": "Order results by field. Accepted values: rank_position, -rank_position, popularity, -popularity, release_date, -release_date, created_at, -created_at. Prefix with '-' for descending. rank_position and popularity are ranks: 1 is the best. Games without a value always come last."
                     },
                     {
                         "name": "page",
@@ -3438,6 +3616,14 @@
                             "type": "string"
                         },
                         "description": "Search by game title. Searches both the English and Polish title fields simultaneously (case-insensitive partial match)."
+                    },
+                    {
+                        "in": "query",
+                        "name": "tracked",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "Set to true to list only games the authenticated user follows or has on their list as Plan to Play. Anonymous visitors get an empty list."
                     }
                 ],
                 "tags": [
@@ -3502,7 +3688,7 @@
         "/api/game/games/release-calendar/": {
             "get": {
                 "operationId": "game_games_release_calendar_list",
-                "description": "Return all games releasing within a specified date range, grouped by day. Both `start_date` and `end_date` are required; the range must span at most 31 days. Up to 3 games per day are included in the response, ordered by release date and then by descending popularity. Returns an empty list if no games fall in the range.",
+                "description": "Return all games releasing within a specified date range, grouped by day. Both `start_date` and `end_date` are required; the range must span at most 31 days. Up to 3 games per day are included in the response, ordered by release date and then from the most to the least popular; `day_total` tells how many games release that day in total. Returns an empty list if no games fall in the range.",
                 "parameters": [
                     {
                         "in": "query",
@@ -3523,6 +3709,15 @@
                         },
                         "description": "Start date of the release date range (YYYY-MM-DD).",
                         "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "tracked",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "description": "Only games the authenticated user follows or has on their list as Plan to Play."
                     }
                 ],
                 "tags": [
@@ -3540,7 +3735,7 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/GameSimpleList"
+                                        "$ref": "#/components/schemas/ReleaseCalendarGame"
                                     }
                                 }
                             }
@@ -3850,7 +4045,7 @@
         "/api/game/store-mappings/": {
             "get": {
                 "operationId": "game_store_mappings_list",
-                "description": "List store mappings (admin only), pending ones for review as well as accepted and rejected ones. Filter by status, platform, store id, game or submitter.",
+                "description": "List store mappings (admin only), pending ones for review as well as accepted and rejected ones. Filter by status, platform, store id, game or submitter, or search by title.",
                 "parameters": [
                     {
                         "in": "query",
@@ -3892,6 +4087,22 @@
                             "type": "string"
                         },
                         "description": "Filter by store. Accepted values: steam, epic, gog, playstation, nintendo."
+                    },
+                    {
+                        "in": "query",
+                        "name": "same_title",
+                        "schema": {
+                            "type": "boolean"
+                        },
+                        "description": "Filter mappings whose store title is (true) or is not (false) the title of the mapped game, ignoring case, accents and punctuation."
+                    },
+                    {
+                        "in": "query",
+                        "name": "search",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Search by a part of the store title, the store id or the title of the mapped game."
                     },
                     {
                         "in": "query",
@@ -4114,6 +4325,52 @@
                 }
             }
         },
+        "/api/game/store-mappings/bulk-review/": {
+            "post": {
+                "operationId": "game_store_mappings_bulk_review_create",
+                "description": "Accept or reject up to 100 pending store mappings at once, with the same effects as doing it one by one. Mappings that are no longer pending are skipped, and so are the ones that map one store id to different games when accepting.",
+                "tags": [
+                    "game"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreMappingBulkReview"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreMappingBulkReview"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreMappingBulkReview"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "keycloakAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StoreMappingBulkReviewResponse"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/game/translation-suggestions/": {
             "get": {
                 "operationId": "game_translation_suggestions_list",
@@ -4275,7 +4532,7 @@
         "/api/game/translation-suggestions/{id}/accept/": {
             "post": {
                 "operationId": "game_translation_suggestions_accept_create",
-                "description": "Accept a pending suggestion, applying it to the game and superseding sibling suggestions.",
+                "description": "Accept a pending suggestion, applying it to the game and superseding sibling suggestions.\n\nA corrected `proposed_value` replaces the suggested text, on the game as well as on the suggestion.",
                 "parameters": [
                     {
                         "in": "path",
@@ -4294,17 +4551,17 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/TranslationSuggestion"
+                                "$ref": "#/components/schemas/TranslationSuggestionAccept"
                             }
                         },
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "$ref": "#/components/schemas/TranslationSuggestion"
+                                "$ref": "#/components/schemas/TranslationSuggestionAccept"
                             }
                         },
                         "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/TranslationSuggestion"
+                                "$ref": "#/components/schemas/TranslationSuggestionAccept"
                             }
                         }
                     }
@@ -4432,6 +4689,32 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/TranslationSuggestion"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/moderation/queue-counts/": {
+            "get": {
+                "operationId": "moderation_queue_counts_retrieve",
+                "description": "Count the decisions waiting for an admin in each review queue (admin only).",
+                "tags": [
+                    "moderation"
+                ],
+                "security": [
+                    {
+                        "keycloakAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QueueCounts"
                                 }
                             }
                         },
@@ -4609,7 +4892,7 @@
         "/api/moderation/reports/{id}/accept/": {
             "post": {
                 "operationId": "moderation_reports_accept_create",
-                "description": "Accept a pending report: flag the target as moderated and issue a warning.",
+                "description": "Accept a pending report: flag the target as moderated and issue one warning.\n\nEvery other pending report about the same target is accepted with it, without another warning.",
                 "parameters": [
                     {
                         "in": "path",
@@ -4624,25 +4907,6 @@
                 "tags": [
                     "moderation"
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/Report"
-                            }
-                        },
-                        "application/x-www-form-urlencoded": {
-                            "schema": {
-                                "$ref": "#/components/schemas/Report"
-                            }
-                        },
-                        "multipart/form-data": {
-                            "schema": {
-                                "$ref": "#/components/schemas/Report"
-                            }
-                        }
-                    }
-                },
                 "security": [
                     {
                         "keycloakAuth": []
@@ -4653,7 +4917,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Report"
+                                    "$ref": "#/components/schemas/ReportDecision"
                                 }
                             }
                         },
@@ -4665,7 +4929,7 @@
         "/api/moderation/reports/{id}/reject/": {
             "post": {
                 "operationId": "moderation_reports_reject_create",
-                "description": "Reject a pending report. No flag changes, no warning, no notification.",
+                "description": "Reject a pending report and every other pending one about the same target.\n\nNo flag changes, no warning, no notification.",
                 "parameters": [
                     {
                         "in": "path",
@@ -4684,17 +4948,17 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/Report"
+                                "$ref": "#/components/schemas/ReportReject"
                             }
                         },
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "$ref": "#/components/schemas/Report"
+                                "$ref": "#/components/schemas/ReportReject"
                             }
                         },
                         "multipart/form-data": {
                             "schema": {
-                                "$ref": "#/components/schemas/Report"
+                                "$ref": "#/components/schemas/ReportReject"
                             }
                         }
                     }
@@ -4709,7 +4973,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Report"
+                                    "$ref": "#/components/schemas/ReportDecision"
                                 }
                             }
                         },
@@ -4751,11 +5015,96 @@
                     }
                 ],
                 "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportDecision"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/moderation/reports/queue/": {
+            "get": {
+                "operationId": "moderation_reports_queue_list",
+                "description": "List the review queue (admin only): one item per decision to make. Pending reports about the same target form one item, the oldest of them, with the others in `related_reports`; accepting or rejecting it closes them all. Reports closed together are listed as one item too.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "id",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by exact report ID."
+                    },
+                    {
+                        "name": "page",
+                        "required": false,
+                        "in": "query",
+                        "description": "A page number within the paginated result set.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "reported_by",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by the ID of the user who filed the report."
+                    },
+                    {
+                        "in": "query",
+                        "name": "reported_user",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by the ID of the user whose content or profile field was reported."
+                    },
+                    {
+                        "in": "query",
+                        "name": "source",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by how the report came to exist. Accepted values: user_submitted, admin_direct."
+                    },
+                    {
+                        "in": "query",
+                        "name": "status",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by lifecycle status. Accepted values: pending, accepted, rejected."
+                    },
+                    {
+                        "in": "query",
+                        "name": "target_type",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Filter by what the report targets. Accepted values: avatar, username, review, translation_suggestion, game_list_note, collection, collection_item_note."
+                    }
+                ],
+                "tags": [
+                    "moderation"
+                ],
+                "security": [
+                    {
+                        "keycloakAuth": []
+                    }
+                ],
+                "responses": {
                     "200": {
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ReportDirectModerate"
+                                    "$ref": "#/components/schemas/PaginatedReportQueueItemList"
                                 }
                             }
                         },
@@ -5640,6 +5989,12 @@
                         "nullable": true,
                         "description": "Fractional decimal position within the collection. Lower values appear first."
                     },
+                    "rank": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "1-based place of the item within its collection and tier, whatever the filters and ordering of the list. Null for items nested in a collection."
+                    },
                     "tier": {
                         "description": "Optional tier classification for TIER-type collections (S, A, B, C, D, E, or F).\n\n* `S` - S Tier\n* `A` - A Tier\n* `B` - B Tier\n* `C` - C Tier\n* `D` - D Tier\n* `E` - E Tier\n* `F` - F Tier",
                         "oneOf": [
@@ -5701,6 +6056,7 @@
                     "game",
                     "id",
                     "last_modified_at",
+                    "rank",
                     "tier_display"
                 ]
             },
@@ -5818,9 +6174,28 @@
                                 "maxLength": 0
                             }
                         ]
+                    },
+                    "release_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "The worldwide release date of the game."
+                    },
+                    "game_type": {
+                        "type": "string",
+                        "description": "The game type name (e.g. Main Game, DLC, Expansion).",
+                        "readOnly": true
+                    },
+                    "average_score": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Annotate the average score for the game.",
+                        "readOnly": true
                     }
                 },
                 "required": [
+                    "average_score",
+                    "game_type",
                     "id",
                     "title"
                 ]
@@ -6068,6 +6443,14 @@
                     "id",
                     "title"
                 ]
+            },
+            "DecisionEnum": {
+                "enum": [
+                    "accepted",
+                    "rejected"
+                ],
+                "type": "string",
+                "description": "* `accepted` - accepted\n* `rejected` - rejected"
             },
             "ExternalGame": {
                 "type": "object",
@@ -6950,6 +7333,22 @@
                     "status"
                 ]
             },
+            "GameListGameIds": {
+                "type": "object",
+                "description": "A serializer for the ids of the games on a user's game list.",
+                "properties": {
+                    "game_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "description": "Ids of all games on the authenticated user's game list."
+                    }
+                },
+                "required": [
+                    "game_ids"
+                ]
+            },
             "GameListStatistics": {
                 "type": "object",
                 "properties": {
@@ -7537,6 +7936,17 @@
                     "str",
                     "type"
                 ]
+            },
+            "PageEnum": {
+                "enum": [
+                    "profile",
+                    "game",
+                    "game_reviews",
+                    "game_list",
+                    "collection"
+                ],
+                "type": "string",
+                "description": "* `profile` - Profile\n* `game` - Game\n* `game_reviews` - Game reviews\n* `game_list` - Game list\n* `collection` - Collection"
             },
             "PaginatedCollectionItemList": {
                 "type": "object",
@@ -8174,6 +8584,37 @@
                     }
                 }
             },
+            "PaginatedReportQueueItemList": {
+                "type": "object",
+                "required": [
+                    "count",
+                    "results"
+                ],
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "example": 123
+                    },
+                    "next": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=4"
+                    },
+                    "previous": {
+                        "type": "string",
+                        "nullable": true,
+                        "format": "uri",
+                        "example": "http://api.example.org/accounts/?page=2"
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportQueueItem"
+                        }
+                    }
+                }
+            },
             "PaginatedStoreMappingList": {
                 "type": "object",
                 "required": [
@@ -8603,6 +9044,29 @@
                     "name"
                 ]
             },
+            "QueueCounts": {
+                "type": "object",
+                "description": "How many decisions wait for an admin in each review queue.",
+                "properties": {
+                    "reports": {
+                        "type": "integer",
+                        "description": "Reported targets waiting for a decision."
+                    },
+                    "translation_suggestions": {
+                        "type": "integer",
+                        "description": "Pending translation suggestions."
+                    },
+                    "store_mappings": {
+                        "type": "integer",
+                        "description": "Pending store mappings."
+                    }
+                },
+                "required": [
+                    "reports",
+                    "store_mappings",
+                    "translation_suggestions"
+                ]
+            },
             "RecommendationEnum": {
                 "enum": [
                     "recommended",
@@ -8611,6 +9075,149 @@
                 ],
                 "type": "string",
                 "description": "* `recommended` - Recommended\n* `not_recommended` - Not Recommended\n* `undecided` - Undecided"
+            },
+            "RelatedReport": {
+                "type": "object",
+                "description": "Another report closed by the same decision: who filed it and why.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "reported_by": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserSimple"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "reason": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "The reporter's free-text explanation of what's wrong."
+                    },
+                    "submitted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "reason",
+                    "reported_by",
+                    "submitted_at"
+                ]
+            },
+            "ReleaseCalendarGame": {
+                "type": "object",
+                "description": "A game in the release calendar, with what a calendar day needs to show.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The game's title.",
+                        "maxLength": 255
+                    },
+                    "release_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "The worldwide release date of the game."
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "title": "Creation time"
+                    },
+                    "cover_image_id": {
+                        "type": "string",
+                        "description": "The IGDB cover image ID used to construct the cover image URL.",
+                        "maxLength": 255
+                    },
+                    "average_score": {
+                        "type": "number",
+                        "format": "double",
+                        "description": "Annotate the average score for the game.",
+                        "readOnly": true
+                    },
+                    "scores_count": {
+                        "type": "integer",
+                        "description": "Annotate the number of all ratings for the game.",
+                        "readOnly": true
+                    },
+                    "rank_position": {
+                        "type": "integer",
+                        "description": "Annotate the rank position of the game. The rank position is calculated based on the average score.",
+                        "readOnly": true
+                    },
+                    "members_count": {
+                        "type": "integer",
+                        "description": "Annotate the number of all members for the game.",
+                        "readOnly": true
+                    },
+                    "popularity": {
+                        "type": "integer",
+                        "description": "Annotate the popularity of the game. The popularity is calculated based on the number of members.",
+                        "readOnly": true
+                    },
+                    "game_status": {
+                        "type": "string",
+                        "description": "The release status name (e.g. Released, Alpha, Early Access).",
+                        "readOnly": true
+                    },
+                    "game_type": {
+                        "type": "string",
+                        "description": "The game type name (e.g. Main Game, DLC, Expansion).",
+                        "readOnly": true
+                    },
+                    "slug": {
+                        "description": "URL-safe identifier, auto-generated from the English title.",
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 512,
+                                "pattern": "^[-a-zA-Z0-9_]+$"
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "platforms": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Short names of the game's platforms.",
+                        "readOnly": true
+                    },
+                    "day_total": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "description": "How many games release on the same day, including those left out of the response."
+                    }
+                },
+                "required": [
+                    "average_score",
+                    "created_at",
+                    "day_total",
+                    "game_status",
+                    "game_type",
+                    "id",
+                    "members_count",
+                    "platforms",
+                    "popularity",
+                    "rank_position",
+                    "scores_count",
+                    "title"
+                ]
             },
             "Report": {
                 "type": "object",
@@ -8834,6 +9441,156 @@
                     "target_type"
                 ]
             },
+            "ReportDecision": {
+                "type": "object",
+                "description": "A report as an admin sees it: with the standing of the reported user.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "target_type": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TargetTypeEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "description": "What kind of thing this report targets.\n\n* `avatar` - Avatar\n* `username` - Username\n* `review` - Review\n* `translation_suggestion` - Translation Suggestion\n* `game_list_note` - GameList Note\n* `collection` - Collection\n* `collection_item_note` - Collection Item Note"
+                    },
+                    "target_review": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The GameReview this report targets, when target_type is review."
+                    },
+                    "target_translation_suggestion": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The TranslationSuggestion this report targets, when target_type is translation_suggestion."
+                    },
+                    "target_game_list": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The GameList this report targets (its note), when target_type is game_list_note."
+                    },
+                    "target_collection": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The Collection this report targets, when target_type is collection."
+                    },
+                    "target_collection_item": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The CollectionItem this report targets (its note), when target_type is collection_item_note."
+                    },
+                    "reported_by": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserSimple"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "reported_user": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserSimple"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "reported_value": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "A snapshot of the offending text at submission time. Blank for avatar reports."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "The reporter's free-text explanation of what's wrong."
+                    },
+                    "source": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SourceEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "description": "Whether this report was filed by an ordinary user, or created by an admin via direct moderation.\n\n* `user_submitted` - User submitted\n* `admin_direct` - Admin direct"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReportStatusEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "default": "pending",
+                        "description": "The current lifecycle state of this report.\n\n* `pending` - Pending\n* `accepted` - Accepted\n* `rejected` - Rejected"
+                    },
+                    "submitted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "reviewed_by": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserSimple"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "reviewed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The time this report was accepted or rejected."
+                    },
+                    "rejection_reason": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "Optional reason given by the admin when rejecting this report."
+                    },
+                    "reported_user_is_banned": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "Whether the reported user is banned."
+                    },
+                    "reported_user_warning_count": {
+                        "type": "integer",
+                        "description": "How many warnings the reported user has.",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "reason",
+                    "rejection_reason",
+                    "reported_by",
+                    "reported_user",
+                    "reported_user_is_banned",
+                    "reported_user_warning_count",
+                    "reported_value",
+                    "reviewed_at",
+                    "reviewed_by",
+                    "source",
+                    "status",
+                    "submitted_at",
+                    "target_collection",
+                    "target_collection_item",
+                    "target_game_list",
+                    "target_review",
+                    "target_translation_suggestion",
+                    "target_type"
+                ]
+            },
             "ReportDirectModerate": {
                 "type": "object",
                 "description": "A serializer for an admin directly moderating a target, bypassing the pending queue.",
@@ -8918,6 +9675,193 @@
                     "target_type"
                 ]
             },
+            "ReportQueueItem": {
+                "type": "object",
+                "description": "One decision of the review queue: the oldest report about a target and everything needed to decide.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "target_type": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TargetTypeEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "description": "What kind of thing this report targets.\n\n* `avatar` - Avatar\n* `username` - Username\n* `review` - Review\n* `translation_suggestion` - Translation Suggestion\n* `game_list_note` - GameList Note\n* `collection` - Collection\n* `collection_item_note` - Collection Item Note"
+                    },
+                    "target_review": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The GameReview this report targets, when target_type is review."
+                    },
+                    "target_translation_suggestion": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The TranslationSuggestion this report targets, when target_type is translation_suggestion."
+                    },
+                    "target_game_list": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The GameList this report targets (its note), when target_type is game_list_note."
+                    },
+                    "target_collection": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The Collection this report targets, when target_type is collection."
+                    },
+                    "target_collection_item": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The CollectionItem this report targets (its note), when target_type is collection_item_note."
+                    },
+                    "reported_by": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserSimple"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "reported_user": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserSimple"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "reported_value": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "A snapshot of the offending text at submission time. Blank for avatar reports."
+                    },
+                    "reason": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "The reporter's free-text explanation of what's wrong."
+                    },
+                    "source": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SourceEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "description": "Whether this report was filed by an ordinary user, or created by an admin via direct moderation.\n\n* `user_submitted` - User submitted\n* `admin_direct` - Admin direct"
+                    },
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReportStatusEnum"
+                            }
+                        ],
+                        "readOnly": true,
+                        "default": "pending",
+                        "description": "The current lifecycle state of this report.\n\n* `pending` - Pending\n* `accepted` - Accepted\n* `rejected` - Rejected"
+                    },
+                    "submitted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "reviewed_by": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/UserSimple"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "reviewed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "The time this report was accepted or rejected."
+                    },
+                    "rejection_reason": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "Optional reason given by the admin when rejecting this report."
+                    },
+                    "reported_user_is_banned": {
+                        "type": "boolean",
+                        "readOnly": true,
+                        "description": "Whether the reported user is banned."
+                    },
+                    "reported_user_warning_count": {
+                        "type": "integer",
+                        "description": "How many warnings the reported user has.",
+                        "readOnly": true
+                    },
+                    "related_reports": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RelatedReport"
+                        },
+                        "readOnly": true,
+                        "description": "The other reports about the same target, closed by the same decision."
+                    },
+                    "target_page": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ReportTargetPage"
+                            }
+                        ],
+                        "readOnly": true,
+                        "description": "The page that shows the reported content."
+                    },
+                    "accepting_bans_user": {
+                        "type": "boolean",
+                        "description": "Whether accepting the report bans the reported user, as their last allowed warning.",
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "accepting_bans_user",
+                    "id",
+                    "reason",
+                    "rejection_reason",
+                    "related_reports",
+                    "reported_by",
+                    "reported_user",
+                    "reported_user_is_banned",
+                    "reported_user_warning_count",
+                    "reported_value",
+                    "reviewed_at",
+                    "reviewed_by",
+                    "source",
+                    "status",
+                    "submitted_at",
+                    "target_collection",
+                    "target_collection_item",
+                    "target_game_list",
+                    "target_page",
+                    "target_review",
+                    "target_translation_suggestion",
+                    "target_type"
+                ]
+            },
+            "ReportReject": {
+                "type": "object",
+                "description": "The optional reason an admin gives when rejecting a report.",
+                "properties": {
+                    "rejection_reason": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Optional reason for the rejection.",
+                        "maxLength": 500
+                    }
+                }
+            },
             "ReportStatusEnum": {
                 "enum": [
                     "pending",
@@ -8926,6 +9870,38 @@
                 ],
                 "type": "string",
                 "description": "* `pending` - Pending\n* `accepted` - Accepted\n* `rejected` - Rejected"
+            },
+            "ReportTargetPage": {
+                "type": "object",
+                "description": "The page that shows the reported content.",
+                "properties": {
+                    "page": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PageEnum"
+                            }
+                        ],
+                        "description": "Which page shows the reported content.\n\n* `profile` - Profile\n* `game` - Game\n* `game_reviews` - Game reviews\n* `game_list` - Game list\n* `collection` - Collection"
+                    },
+                    "id": {
+                        "type": "integer",
+                        "description": "The ID in the address of that page."
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "The slug in the address of that page."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The game or collection the content belongs to; empty for a profile."
+                    }
+                },
+                "required": [
+                    "id",
+                    "page",
+                    "slug",
+                    "title"
+                ]
             },
             "SourceEnum": {
                 "enum": [
@@ -9006,7 +9982,7 @@
                     "unmatched": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/StoreEntry"
+                            "$ref": "#/components/schemas/StoreUnmatchedEntry"
                         },
                         "description": "Entries that could not be matched and need the title match step."
                     },
@@ -9054,7 +10030,7 @@
             },
             "StoreLinkItem": {
                 "type": "object",
-                "description": "A store entry matched by hand to a game that is already on the user's game list.",
+                "description": "A store entry the user matched by hand to a game.",
                 "properties": {
                     "platform": {
                         "allOf": [
@@ -9080,7 +10056,7 @@
                     },
                     "game": {
                         "type": "integer",
-                        "description": "The game on the user's list the entry was matched to."
+                        "description": "The game the entry was matched to."
                     }
                 },
                 "required": [
@@ -9105,6 +10081,24 @@
                 },
                 "required": [
                     "entries"
+                ]
+            },
+            "StoreLinkResponse": {
+                "type": "object",
+                "description": "A serializer for the store link endpoint response.",
+                "properties": {
+                    "added": {
+                        "type": "integer",
+                        "description": "How many games were new to the list and have been added."
+                    },
+                    "already_added": {
+                        "type": "integer",
+                        "description": "How many games were on the list already."
+                    }
+                },
+                "required": [
+                    "added",
+                    "already_added"
                 ]
             },
             "StoreMapping": {
@@ -9147,6 +10141,11 @@
                         "type": "boolean",
                         "readOnly": true,
                         "description": "Marks the store item as not a game (a soundtrack, for example) so imports skip it."
+                    },
+                    "same_title": {
+                        "type": "boolean",
+                        "description": "Whether the title on the store is the title of the mapped game, ignoring case and punctuation.",
+                        "readOnly": true
                     },
                     "submitted_by": {
                         "allOf": [
@@ -9200,11 +10199,63 @@
                     "rejection_reason",
                     "reviewed_at",
                     "reviewed_by",
+                    "same_title",
                     "status",
                     "store_id",
                     "store_title",
                     "submitted_at",
                     "submitted_by"
+                ]
+            },
+            "StoreMappingBulkReview": {
+                "type": "object",
+                "description": "A serializer for an admin accepting or rejecting several store mappings at once.",
+                "properties": {
+                    "rejection_reason": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Optional reason for the rejection.",
+                        "maxLength": 500
+                    },
+                    "ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "description": "The mappings to review.",
+                        "maxItems": 100
+                    },
+                    "decision": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DecisionEnum"
+                            }
+                        ],
+                        "description": "What to do with all of them.\n\n* `accepted` - accepted\n* `rejected` - rejected"
+                    }
+                },
+                "required": [
+                    "decision",
+                    "ids"
+                ]
+            },
+            "StoreMappingBulkReviewResponse": {
+                "type": "object",
+                "description": "A serializer for the outcome of a bulk review of store mappings.",
+                "properties": {
+                    "reviewed": {
+                        "type": "integer",
+                        "description": "How many of the mappings are now accepted or rejected."
+                    },
+                    "skipped": {
+                        "type": "integer",
+                        "description": "How many were left alone: no longer pending, or, when accepting, mapping one store id to different games."
+                    }
+                },
+                "required": [
+                    "reviewed",
+                    "skipped"
                 ]
             },
             "StoreMappingCreate": {
@@ -9315,6 +10366,92 @@
                 },
                 "required": [
                     "entries"
+                ]
+            },
+            "StoreSuggestedGame": {
+                "type": "object",
+                "description": "A game suggested for a store entry, with the release date that tells games of the same title apart.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The game's title.",
+                        "maxLength": 255
+                    },
+                    "slug": {
+                        "description": "URL-safe identifier, auto-generated from the English title.",
+                        "oneOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 512,
+                                "pattern": "^[-a-zA-Z0-9_]+$"
+                            },
+                            {
+                                "type": "string",
+                                "maxLength": 0
+                            }
+                        ]
+                    },
+                    "cover_image_id": {
+                        "type": "string",
+                        "description": "The IGDB cover image ID used to construct the cover image URL.",
+                        "maxLength": 255
+                    },
+                    "release_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true,
+                        "description": "The worldwide release date of the game."
+                    }
+                },
+                "required": [
+                    "id",
+                    "title"
+                ]
+            },
+            "StoreUnmatchedEntry": {
+                "type": "object",
+                "description": "A store entry that could not be matched by its store id.",
+                "properties": {
+                    "platform": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/PlatformEnum"
+                            }
+                        ],
+                        "description": "The store the game is listed on.\n\n* `steam` - Steam\n* `epic` - Epic Games Store\n* `gog` - GOG\n* `playstation` - PlayStation Store\n* `nintendo` - Nintendo eShop"
+                    },
+                    "store_id": {
+                        "type": "string",
+                        "description": "The store's own identifier of the game.",
+                        "maxLength": 255
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The game's title on the store.",
+                        "maxLength": 255
+                    },
+                    "wishlisted": {
+                        "type": "boolean",
+                        "description": "Whether the game is only on the store wishlist; false when the user owns it."
+                    },
+                    "suggestions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StoreSuggestedGame"
+                        },
+                        "description": "Catalogue games with exactly this title, the oldest first. One game is almost certainly the right one; with several the user has to choose."
+                    }
+                },
+                "required": [
+                    "platform",
+                    "store_id",
+                    "suggestions",
+                    "title",
+                    "wishlisted"
                 ]
             },
             "TargetTypeEnum": {
@@ -9435,6 +10572,16 @@
                     "submitted_at",
                     "submitted_by"
                 ]
+            },
+            "TranslationSuggestionAccept": {
+                "type": "object",
+                "description": "The text an admin corrected before accepting a suggestion.",
+                "properties": {
+                    "proposed_value": {
+                        "type": "string",
+                        "description": "The corrected text to apply instead of the proposed one. Omit it to accept the suggestion as it is."
+                    }
+                }
             },
             "TranslationSuggestionCreate": {
                 "type": "object",
@@ -9689,17 +10836,31 @@
                     "warning_count": {
                         "type": "integer",
                         "nullable": true,
-                        "description": "Get the number of moderation warnings issued to this user.\n\nRestricted to the profile owner and staff - a public warning count would be a shaming\nvector, the same reasoning that keeps is_banned unexposed everywhere in this feature.\nReturns None (not 0) for other viewers, so \"hidden\" is never confused with \"no warnings\".",
+                        "description": "Get the number of moderation warnings issued to this user.\n\nRestricted to the profile owner and staff - a public warning count would be a shaming\nvector, the same reasoning that exposes is_banned to staff only.\nReturns None (not 0) for other viewers, so \"hidden\" is never confused with \"no warnings\".",
+                        "readOnly": true
+                    },
+                    "is_banned": {
+                        "type": "boolean",
+                        "nullable": true,
+                        "description": "Whether this user is banned. Visible to staff only, null for everyone else.",
+                        "readOnly": true
+                    },
+                    "ban_reason": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Why this user is banned. Visible to staff only, null for everyone else.",
                         "readOnly": true
                     }
                 },
                 "required": [
+                    "ban_reason",
                     "email",
                     "friends",
                     "game_list_statistics",
                     "gender",
                     "gravatar_url",
                     "id",
+                    "is_banned",
                     "latest_game_list_updates",
                     "username",
                     "warning_count"

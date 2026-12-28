@@ -1,19 +1,23 @@
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
-import type { Edge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
-import { Box, Group, Stack, Text } from "@mantine/core";
+import type { Edge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/types";
+import { Box, Loader } from "@mantine/core";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { CollectionItem, TierEnum } from "@/client";
-import { VirtualGridList } from "@/components/ui/VirtualGridList";
+import type { CollectionItem } from "@/client";
+import { useMyGameListEntries } from "@/features/games/hooks/useMyGameListEntries";
+import { useLoadMoreRef } from "@/hooks/useLoadMoreRef";
 
 import { useCollectionItemsByTierInfiniteQuery } from "../../hooks/useCollectionQueries";
+import { type Tier, UNASSIGNED_TIER } from "../../utils/tiers";
 import { SortableGameCard } from "./SortableGameCard";
 import { TierDropZone } from "./TierDropZone";
 
+import styles from "./TierSection.module.css";
+
 interface TierSectionProps {
   collectionId: number;
-  tier: { id: TierEnum | "UNRANKED"; label: string; color: string };
+  tier: Tier;
   isOwner: boolean;
   onRemove?: (itemId: number, gameTitle: string) => void;
   onItemMove: (itemId: string, sourceTierId: string, targetTierId: string) => void;
@@ -26,9 +30,11 @@ interface TierSectionProps {
     edge: Edge | null,
   ) => void;
   onDescriptionChange: (itemId: number, newDescription: string) => void;
-  onCountLoad: (tierId: TierEnum | "UNRANKED", count: number) => void;
+  /** Opens the viewer's own list entry for a game. */
+  onEditEntry: (gameId: number) => void;
 }
 
+/** One tier with its games, or the tray with the games that have no tier yet. */
 export const TierSection = React.memo(function TierSectionInner({
   collectionId,
   tier,
@@ -37,10 +43,11 @@ export const TierSection = React.memo(function TierSectionInner({
   onItemMove,
   onReorder,
   onDescriptionChange,
-  onCountLoad,
+  onEditEntry,
 }: Readonly<TierSectionProps>) {
   const { t } = useTranslation("collections");
-  const virtualListRef = React.useRef<HTMLDivElement>(null);
+  const cardsRef = React.useRef<HTMLDivElement>(null);
+  const isTray = tier.id === UNASSIGNED_TIER;
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } = useCollectionItemsByTierInfiniteQuery(
     collectionId,
@@ -48,18 +55,16 @@ export const TierSection = React.memo(function TierSectionInner({
   );
 
   const items = React.useMemo(() => data?.pages.flatMap(page => page.results) || [], [data]);
+  const myEntries = useMyGameListEntries(React.useMemo(() => items.map(item => item.game.id), [items]));
   const totalCount = data?.pages[0]?.count ?? 0;
 
-  React.useEffect(() => {
-    if (data?.pages[0]?.count !== undefined) {
-      onCountLoad(tier.id, data.pages[0].count);
-    }
-  }, [data?.pages, tier.id, onCountLoad]);
+  const loadMoreRef = useLoadMoreRef(fetchNextPage, hasNextPage && !isFetchingNextPage);
 
-  // Enable auto-scroll for drag and drop within the virtualized panel
+  // The tray scrolls sideways while a card is dragged near its ends; the page scrolls for everything else.
+  const hasItems = items.length > 0;
   React.useEffect(() => {
-    const element = virtualListRef.current;
-    if (!element || !isOwner) {
+    const element = cardsRef.current;
+    if (!element || !isOwner || !isTray) {
       return;
     }
 
@@ -67,14 +72,12 @@ export const TierSection = React.memo(function TierSectionInner({
       element,
       canScroll: ({ source }) => source.data.type === "tier-item",
     });
-  }, [isOwner]);
+  }, [isOwner, isTray, hasItems]);
 
-  // Render function for individual game cards
-  const renderGameCard = React.useCallback(
-    (item: CollectionItem, index: number) => {
-      return (
+  const renderGameCard = (item: CollectionItem, index: number) => {
+    return (
+      <Box key={item.id} className={styles.card}>
         <SortableGameCard
-          key={item.id}
           id={String(item.id)}
           collectionItemId={item.id}
           addedBy={item.added_by}
@@ -90,97 +93,60 @@ export const TierSection = React.memo(function TierSectionInner({
           onReorder={onReorder}
           onDescriptionChange={newDesc => onDescriptionChange(item.id, newDesc)}
           onMoveToTier={targetTierId => onItemMove(String(item.id), tier.id, targetTierId)}
+          myEntry={myEntries.get(item.game.id)}
+          onEditEntry={onEditEntry}
         />
+      </Box>
+    );
+  };
+
+  const renderCards = () => {
+    if (isLoading) {
+      return (
+        <Box className={styles.hint}>
+          <Loader size="sm" />
+        </Box>
       );
-    },
-    [tier.id, isOwner, onRemove, onReorder, onDescriptionChange, onItemMove],
+    }
+    if (!hasItems) {
+      const emptyLabel = isOwner ? t("tierList.dragHint") : t("tierList.emptyTier");
+      return <Box className={styles.hint}>{isTray ? t("tierList.allAssigned") : emptyLabel}</Box>;
+    }
+    return (
+      <Box ref={cardsRef} className={styles.cards}>
+        {items.map((item, index) => renderGameCard(item, index))}
+        {hasNextPage && <span ref={loadMoreRef} />}
+      </Box>
+    );
+  };
+
+  const name = isTray ? t("tierList.unassigned") : t("tierList.tierLabel", { label: tier.label });
+  const zone = (
+    <TierDropZone tierId={tier.id} isEmpty={!hasItems} isOwner={isOwner} onItemMove={onItemMove}>
+      {renderCards()}
+    </TierDropZone>
   );
 
+  if (isTray) {
+    return (
+      <Box component="section" className={styles.tray} aria-label={name}>
+        <Box className={styles.trayTitle}>
+          {name}
+          <span className={styles.count}>{totalCount}</span>
+        </Box>
+        {zone}
+      </Box>
+    );
+  }
   return (
-    <Stack gap={16}>
-      <Group justify="space-between" align="center" style={{ paddingInline: 16 }}>
-        <Group gap={16} style={{ flex: 1 }}>
-          <Box
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              background: `linear-gradient(135deg, ${tier.color} 0%, rgba(255,255,255,0.2) 100%)`,
-              backgroundColor: tier.color, // Fallback
-              boxShadow: `0 8px 16px ${tier.color}40, inset 0 2px 4px rgba(255,255,255,0.3)`,
-              border: "1px solid rgba(255,255,255,0.4)",
-            }}
-          >
-            <Text component="span" fz="h2" fw={900} c="white" style={{ textShadow: "0 2px 4px rgba(0,0,0,0.2)" }}>
-              {tier.label}
-            </Text>
-          </Box>
-          <Group gap={8}>
-            <Text fw={800} size="lg" c="var(--color-text-800)">
-              {t("tierList.tierName", { label: tier.label })}
-            </Text>
-            <Box
-              style={{
-                background: "var(--color-background-200)",
-                padding: "2px 8px",
-                borderRadius: 12,
-                fontSize: 12,
-                fontWeight: 600,
-                color: "var(--color-text-600)",
-              }}
-            >
-              {t("tierList.itemCount", { count: totalCount })}
-            </Box>
-          </Group>
-          <Box
-            style={{ flex: 1, height: 2, background: "var(--color-background-200)", borderRadius: 9999, opacity: 0.5 }}
-          />
-        </Group>
-      </Group>
-
-      <TierDropZone tierId={tier.id} isEmpty={items.length === 0} isOwner={isOwner} onItemMove={onItemMove}>
-        {(() => {
-          if (isLoading) {
-            return (
-              <Group justify="center" align="center" style={{ height: 256 }}>
-                <Box
-                  style={{
-                    animation: "spin 1s linear infinite",
-                    borderRadius: "9999px",
-                    width: 32,
-                    height: 32,
-                    borderBottom: "2px solid var(--color-primary-600)",
-                  }}
-                />
-              </Group>
-            );
-          }
-
-          if (items.length === 0) {
-            return (
-              <Group justify="center" align="center" style={{ height: 128 }} c="var(--color-text-400)" fz="sm">
-                {t("tierList.dragHint")}
-              </Group>
-            );
-          }
-
-          return (
-            <VirtualGridList
-              ref={virtualListRef}
-              items={items}
-              renderItem={renderGameCard}
-              hasNextPage={hasNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-              fetchNextPage={fetchNextPage}
-              columnCount={7}
-              style={{ height: 480, padding: "16px", margin: 0 }}
-            />
-          );
-        })()}
-      </TierDropZone>
-    </Stack>
+    <Box component="section" className={styles.tier} aria-label={name}>
+      <Box className={styles.label} style={{ background: tier.color }}>
+        {tier.label}
+        <span className={styles.count} title={t("tierList.itemCount", { count: totalCount })}>
+          {totalCount}
+        </span>
+      </Box>
+      {zone}
+    </Box>
   );
 });

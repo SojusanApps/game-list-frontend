@@ -1,10 +1,11 @@
-import { Box, Group, Loader, ScrollArea, Text } from "@mantine/core";
+import { Box, Group, Loader, Text } from "@mantine/core";
 import { IconCircleCheck, IconSearchOff } from "@tabler/icons-react";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import React, { useRef, useEffect } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useScrollMargin } from "@/hooks/useScrollMargin";
 
 interface VirtualListProps<T> {
   items: T[];
@@ -14,15 +15,12 @@ interface VirtualListProps<T> {
   fetchNextPage?: () => void;
   className?: string;
   style?: React.CSSProperties;
+  /** Expected height of an item, in px. Rendered items are measured, so they may differ in height. */
   itemHeight?: number;
   overscan?: number;
   getItemKey?: (item: T, index: number) => React.Key;
 }
 
-/**
- * A virtualized list component for high-performance rendering of large vertical lists.
- * Handles infinite loading automatically.
- */
 function renderTrailingContent(
   isFetchingNextPage: boolean | undefined,
   hasNextPage: boolean | undefined,
@@ -44,38 +42,50 @@ function renderTrailingContent(
   return <Box style={{ height: "16px" }} />;
 }
 
-export const VirtualList = React.forwardRef(function VirtualListComponent<T>(
-  {
-    items,
-    renderItem,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-    className,
-    style,
-    itemHeight = 120,
-    overscan = 5,
-    getItemKey,
-  }: VirtualListProps<T>,
-  forwardedRef: React.ForwardedRef<HTMLDivElement>,
-) {
-  const internalRef = useRef<HTMLDivElement>(null);
-  const parentRef = (forwardedRef as React.RefObject<HTMLDivElement>) || internalRef;
+/**
+ * A virtualized vertical list as long as its content, so the page scrolls it. Only the items near the screen are
+ * rendered, and the next page is fetched when the end comes near.
+ */
+export function VirtualList<T>({
+  items,
+  renderItem,
+  hasNextPage,
+  isFetchingNextPage,
+  fetchNextPage,
+  className,
+  style,
+  itemHeight = 120,
+  overscan = 5,
+  getItemKey,
+}: Readonly<VirtualListProps<T>>): React.JSX.Element {
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const scrollMargin = useScrollMargin(listRef);
   const { t } = useTranslation("common");
 
   const itemCount = items.length > 0 ? items.length + 1 : 0;
 
+  // Sizes are remembered by key, so an item that moves to another place keeps its measured height.
+  const getRowKey = React.useCallback(
+    (index: number): React.Key => {
+      const item = items[index];
+      if (index >= items.length || item === undefined) return "trailing";
+      return getItemKey ? getItemKey(item, index) : index;
+    },
+    [items, getItemKey],
+  );
+
   // oxlint-disable-next-line react/incompatible-library -- only matters under React Compiler, which this app does not use.
-  const virtualizer = useVirtualizer({
+  const virtualizer = useWindowVirtualizer({
     count: itemCount,
-    getScrollElement: () => parentRef.current,
     estimateSize: () => itemHeight,
     overscan,
+    scrollMargin,
+    getItemKey: getRowKey as (index: number) => string | number,
   });
 
   const virtualItems = virtualizer.getVirtualItems();
 
-  useEffect(() => {
+  React.useEffect(() => {
     if (virtualItems.length === 0 || !hasNextPage || isFetchingNextPage || !fetchNextPage) {
       return;
     }
@@ -87,13 +97,9 @@ export const VirtualList = React.forwardRef(function VirtualListComponent<T>(
   }, [virtualItems, hasNextPage, isFetchingNextPage, fetchNextPage, itemCount]);
 
   return (
-    <ScrollArea
-      viewportRef={parentRef}
-      className={className}
-      style={{ height: "100%", ...style }}
-      viewportProps={{ style: { contain: "strict" } }}
-    >
+    <Box className={className} style={style}>
       <Box
+        ref={listRef}
         style={{
           height: `${virtualizer.getTotalSize()}px`,
           width: "100%",
@@ -104,29 +110,21 @@ export const VirtualList = React.forwardRef(function VirtualListComponent<T>(
           const isLoaderRow = virtualItem.index >= items.length;
           const item = isLoaderRow ? null : items[virtualItem.index];
 
-          let itemKey: React.Key;
-          if (isLoaderRow) {
-            itemKey = `loader-${virtualItem.key}`;
-          } else if (getItemKey && item) {
-            itemKey = getItemKey(item, virtualItem.index);
-          } else {
-            itemKey = virtualItem.key;
-          }
-
           return (
             <Box
-              key={itemKey}
+              key={virtualItem.key as React.Key}
+              ref={virtualizer.measureElement}
+              data-index={virtualItem.index}
               style={{
                 position: "absolute",
                 top: 0,
                 left: 0,
                 width: "100%",
-                height: `${virtualItem.size}px`,
-                transform: `translateY(${virtualItem.start}px)`,
+                transform: `translateY(${virtualItem.start - scrollMargin}px)`,
               }}
             >
               {isLoaderRow ? (
-                <Group justify="center" align="center" style={{ height: "100%", paddingBlock: "16px" }}>
+                <Group justify="center" align="center" style={{ paddingBlock: "16px" }}>
                   {renderTrailingContent(isFetchingNextPage, hasNextPage, t("endOfResults"))}
                 </Group>
               ) : (
@@ -139,6 +137,6 @@ export const VirtualList = React.forwardRef(function VirtualListComponent<T>(
       {items.length === 0 && !isFetchingNextPage && (
         <EmptyState icon={<IconSearchOff size={40} />} title={t("noResults")} description={t("noResultsDescription")} />
       )}
-    </ScrollArea>
+    </Box>
   );
-}) as <T>(props: VirtualListProps<T> & { ref?: React.ForwardedRef<HTMLDivElement> }) => React.ReactElement;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { RankedItem } from "@/features/ranking/types";
-import { sortByRating, getConfidenceLevel, getSuggestedMinimumDuels } from "@/features/ranking/utils/rankingSort";
+import { sortByRating, getSuggestedMinimumDuels } from "@/features/ranking/utils/rankingSort";
 
 function makeItem(overrides: Partial<RankedItem> & { itemId: number }): RankedItem {
   return {
@@ -47,23 +47,6 @@ describe("rankingSort", () => {
       const items = [makeItem({ itemId: 1, rating: 900 }), makeItem({ itemId: 2, rating: 1100 })];
       sortByRating(items);
       expect(items[0].itemId).toBe(1);
-    });
-  });
-
-  describe("getConfidenceLevel", () => {
-    it("returns 'low' when few matches played", () => {
-      const item = makeItem({ itemId: 1, matchesPlayed: 0 });
-      expect(getConfidenceLevel(item, 16)).toBe("low"); // log2(16) = 4
-    });
-
-    it("returns 'medium' for moderate matches", () => {
-      const item = makeItem({ itemId: 1, matchesPlayed: 5 });
-      expect(getConfidenceLevel(item, 16)).toBe("medium"); // 4 <= 5 < 8
-    });
-
-    it("returns 'high' for many matches", () => {
-      const item = makeItem({ itemId: 1, matchesPlayed: 10 });
-      expect(getConfidenceLevel(item, 16)).toBe("high"); // 10 >= 8
     });
   });
 

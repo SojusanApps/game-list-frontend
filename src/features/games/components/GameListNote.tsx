@@ -23,7 +23,15 @@ export function GameListNote({ gameListItem, isOwner, ownerUsername }: Readonly<
     return null;
   }
   return (
-    <Popover width={260} position="top" withArrow shadow="md">
+    <Popover
+      width={260}
+      position="top"
+      withArrow
+      shadow="md"
+      // The report window lives in the popover, and a click in that window closes the popover.
+      keepMounted
+      keepMountedMode="display-none"
+    >
       <Popover.Target>
         <ActionIcon
           variant="filled"

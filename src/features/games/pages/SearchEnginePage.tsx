@@ -1,4 +1,4 @@
-import { Box, Group, SegmentedControl, Skeleton, Stack, Text, Title, TextInput, Drawer } from "@mantine/core";
+import { Box, SegmentedControl, Select, Skeleton, Stack, Text, Title, TextInput } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconSearch, IconSearchOff, IconFilter } from "@tabler/icons-react";
 import { InfiniteData } from "@tanstack/react-query";
@@ -24,12 +24,23 @@ import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
 import { PaginatedTable } from "@/components/ui/PaginatedTable";
 import { Panel } from "@/components/ui/Panel";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { VirtualGridList } from "@/components/ui/VirtualGridList";
 import { ActiveFilterChips } from "@/features/games/components/ActiveFilterChips";
-import GameSearchFilter, {
-  ValidationSchema as GameSearchFilterValidationSchema,
-} from "@/features/games/components/GameSearchFilter";
+import { CardStatusControl } from "@/features/games/components/CardStatusControl";
+import { GameFilterDrawer } from "@/features/games/components/GameFilterDrawer";
+import { GamePreviewDrawer } from "@/features/games/components/GamePreviewDrawer";
+import type { ValidationSchema as GameSearchFilterValidationSchema } from "@/features/games/components/GameSearchFilter";
+import { useGamePreview } from "@/features/games/hooks/useGamePreview";
+import { useMyGameListEntries } from "@/features/games/hooks/useMyGameListEntries";
 import { useSearchInfiniteQuery, useSearchQuery, SearchCategory } from "@/features/games/hooks/useSearchQueries";
+import {
+  GAME_ORDERING_LABEL_KEYS,
+  GAME_ORDERING_VALUES,
+  RELEVANCE,
+  getDefaultSort,
+  toOrderingParam,
+} from "@/features/games/utils/gameOrdering";
 import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBIntegration";
 import { cleanGameFilters } from "@/features/games/utils/searchFilters";
 import { useListViewStore } from "@/lib/listViewStore";
@@ -40,9 +51,19 @@ import { createCompanyColumns, createGameColumns, createUserColumns } from "../c
 
 import styles from "./SearchEnginePage.module.css";
 
+/** A title search never returns more games than this (`CANDIDATE_POOL_SIZE` in the backend's `games/search.py`). */
+const TITLE_SEARCH_LIMIT = 200;
+
+const NO_GAMES: GameSimpleList[] = [];
+
 type searchResultsType = PaginatedCompanyList | PaginatedGameSimpleListList | PaginatedUserList | undefined;
 
 type SearchFilterValidatorsType = GameSearchFilterValidationSchema;
+
+/** Company logos are wide and users are few, so only game covers make use of narrow columns. */
+function getColumnCount(category: string | null) {
+  return category === "games" ? 7 : 5;
+}
 
 function DisplaySearchResults({
   selectedCategory,
@@ -50,22 +71,24 @@ function DisplaySearchResults({
   fetchNextPage,
   hasNextPage,
   isFetchingNextPage,
+  onPreview,
 }: Readonly<{
   selectedCategory: string | null;
   searchResults: InfiniteData<searchResultsType>;
   fetchNextPage: () => void;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  onPreview: (gameId: number) => void;
 }>): React.JSX.Element {
-  const { t } = useTranslation("games");
-  if (searchResults === undefined || searchResults.pages.length === 0) {
-    return <Text>{t("search.noResults")}</Text>;
-  }
-
-  const allItems = searchResults.pages
-    .map(page => page?.results)
-    .filter(Boolean)
-    .flat();
+  const allItems = React.useMemo(
+    () => searchResults.pages.flatMap<GameSimpleList | Company | User>(page => page?.results ?? []),
+    [searchResults],
+  );
+  const gameIds = React.useMemo(
+    () => (selectedCategory === "games" ? allItems.map(item => item.id) : []),
+    [allItems, selectedCategory],
+  );
+  const myEntries = useMyGameListEntries(gameIds);
 
   const renderItem = (item: unknown) => {
     switch (selectedCategory) {
@@ -76,12 +99,18 @@ function DisplaySearchResults({
             key={game.id}
             name={game.title}
             itemPageUrl={`/game/${game.id}/${game.slug}`}
+            onPreview={() => onPreview(game.id)}
             itemCoverUrl={
               game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
             }
             gameType={game.game_type}
             releaseDate={game.release_date}
             rating={game.average_score}
+            actionSlot={
+              myEntries.has(game.id) && (
+                <CardStatusControl gameId={game.id} title={game.title} entry={myEntries.get(game.id)} />
+              )
+            }
           />
         );
       }
@@ -106,7 +135,7 @@ function DisplaySearchResults({
             key={user.id}
             name={user.username}
             itemPageUrl={`/profile/${user.id}/${user.slug}`}
-            itemCoverUrl={user.gravatar_url}
+            coverSlot={<UserAvatar name={user.username} src={user.gravatar_url} size="fill" />}
             isInactive={user.is_active === false}
           />
         );
@@ -117,7 +146,6 @@ function DisplaySearchResults({
     }
   };
 
-  const columnCount = 5;
   // Poster cards size their rows from the measured card; only the 3:2 company logos need a fixed height.
   const rowHeight = selectedCategory === "companies" ? 220 : undefined;
 
@@ -128,7 +156,7 @@ function DisplaySearchResults({
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
       fetchNextPage={fetchNextPage}
-      columnCount={columnCount}
+      columnCount={getColumnCount(selectedCategory)}
       rowHeight={rowHeight}
     />
   );
@@ -158,7 +186,7 @@ export default function SearchEnginePage(): React.JSX.Element {
     setSearchInput(searchParams.q ?? "");
   }
 
-  const { q, page: _page, ...otherFilters } = searchParams;
+  const { q, page: _page, preview: _preview, ...otherFilters } = searchParams;
 
   const queryKey = getQueryKey(selectedCategory);
 
@@ -169,15 +197,21 @@ export default function SearchEnginePage(): React.JSX.Element {
     filters[queryKey] = q.trim();
   }
 
-  const { category: _category, ordering: _ordering, igdb_id: _igdbId, ...chipFilters } = otherFilters;
-  const hasActiveGameFilters = Object.keys(chipFilters).length > 0;
+  const { category: _category, ordering, ...chipFilters } = otherFilters;
+  const activeFilterCount = Object.keys(chipFilters).length;
+  const hasActiveGameFilters = activeFilterCount > 0;
 
   const hasSearched = Boolean(q?.trim()) || Object.keys(otherFilters).length > 0;
 
   // With nothing searched yet, the Games category shows a browsable grid instead of an empty prompt.
   const isBrowsing = !hasSearched && selectedCategory === "games";
   const queryEnabled = hasSearched || isBrowsing;
-  const queryFilters = isBrowsing ? { ordering: "rank_position" } : filters;
+  // A title search comes back by relevance; anything else has no natural order, so it follows the ranking.
+  const hasRelevance = selectedCategory === "games" && Boolean(q?.trim());
+  const queryFilters =
+    selectedCategory === "games" && !hasRelevance && !filters.ordering
+      ? { ...filters, ordering: "rank_position" }
+      : filters;
 
   const {
     data: searchResults,
@@ -197,7 +231,21 @@ export default function SearchEnginePage(): React.JSX.Element {
     isFetching: isPagedFetching,
   } = useSearchQuery(selectedCategory, queryFilters, page, { enabled: queryEnabled && viewMode === "table" });
 
-  const gameColumns = React.useMemo(() => createGameColumns(t), [t]);
+  const previewableGames = React.useMemo(() => {
+    if (selectedCategory !== "games") return NO_GAMES;
+    return viewMode === "table"
+      ? ((pagedData?.results ?? NO_GAMES) as GameSimpleList[])
+      : (searchResults?.pages.flatMap(resultsPage => (resultsPage?.results ?? []) as GameSimpleList[]) ?? NO_GAMES);
+  }, [selectedCategory, viewMode, pagedData, searchResults]);
+
+  const { previewId, openPreview, showOtherPreview, closePreview } = useGamePreview({
+    games: previewableGames,
+    hasNextPage: viewMode === "infinite" && hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  });
+
+  const gameColumns = React.useMemo(() => createGameColumns(t, game => openPreview(game.id)), [t, openPreview]);
   const companyColumns = React.useMemo(() => createCompanyColumns(t), [t]);
   const userColumns = React.useMemo(() => createUserColumns(t), [t]);
 
@@ -251,6 +299,18 @@ export default function SearchEnginePage(): React.JSX.Element {
     setDrawerOpen(false);
   };
 
+  const setOrdering = (choice: string | null) => {
+    navigate({
+      search: prev => ({ ...prev, ordering: toOrderingParam(choice, hasRelevance), page: undefined }),
+      replace: true,
+    });
+  };
+
+  const sortOptions = [
+    ...(hasRelevance ? [{ value: RELEVANCE, label: t("filter.relevance") }] : []),
+    ...GAME_ORDERING_VALUES.map(value => ({ value, label: t(GAME_ORDERING_LABEL_KEYS[value]) })),
+  ];
+
   const categories = [
     { id: "games", label: t("search.categoryGames") },
     { id: "companies", label: t("search.categoryCompanies") },
@@ -269,7 +329,14 @@ export default function SearchEnginePage(): React.JSX.Element {
     users: "search.readyToExploreDescUsers",
   } as const;
 
+  const resultCount = viewMode === "table" ? pagedData?.count : searchResults?.pages[0]?.count;
+
   const displayError = viewMode === "table" ? pagedError : errorFetchingData;
+
+  const describeCount = (count: number) =>
+    hasRelevance && count >= TITLE_SEARCH_LIMIT
+      ? t("search.tooManyResults", { limit: TITLE_SEARCH_LIMIT })
+      : t(`search.resultCount.${selectedCategory}`, { count });
 
   const renderResultsTable = () => {
     const shared = {
@@ -316,7 +383,7 @@ export default function SearchEnginePage(): React.JSX.Element {
         columns={gameColumns}
         data={rows}
         getRowId={row => String(row.id)}
-        onRowClick={row => navigate({ to: "/game/$id/$slug", params: { id: String(row.id), slug: row.slug ?? "" } })}
+        onRowClick={row => openPreview(row.id)}
       />
     );
   };
@@ -341,7 +408,7 @@ export default function SearchEnginePage(): React.JSX.Element {
 
     if (isLoading && !isFetchingNextPage) {
       return (
-        <GridList columnCount={5}>
+        <GridList columnCount={getColumnCount(selectedCategory)}>
           {Array.from({ length: 21 }).map((_, i) => {
             const skeletonKey = `search-skeleton-${i}`;
             return (
@@ -367,6 +434,7 @@ export default function SearchEnginePage(): React.JSX.Element {
           fetchNextPage={fetchNextPage}
           hasNextPage={!!hasNextPage}
           isFetchingNextPage={isFetchingNextPage}
+          onPreview={openPreview}
         />
       );
     }
@@ -377,9 +445,15 @@ export default function SearchEnginePage(): React.JSX.Element {
   return (
     <PageShell width="wide">
       <PageMeta title={t("search.title")} />
-      <Stack gap={40}>
+      <Stack gap={24}>
         <Stack align="center" gap={24}>
-          <Title fz={36} fw={700} c="var(--color-text-900)" style={{ letterSpacing: "-0.025em" }}>
+          <Title
+            order={1}
+            fz={{ base: 28, md: 36 }}
+            fw={700}
+            c="var(--color-text-900)"
+            style={{ letterSpacing: "-0.025em" }}
+          >
             {t("search.title")}
           </Title>
 
@@ -401,7 +475,7 @@ export default function SearchEnginePage(): React.JSX.Element {
               value={searchInput}
               onChange={e => setSearchInput(e.currentTarget.value)}
               leftSection={<IconSearch size={20} color="var(--color-text-400)" />}
-              style={{ flex: 1 }}
+              className={styles.heroSearchInput}
               styles={{
                 input: {
                   background: "var(--color-background-100)",
@@ -411,87 +485,84 @@ export default function SearchEnginePage(): React.JSX.Element {
                 },
               }}
             />
-            {selectedCategory === "games" && (
-              <Box hiddenFrom="lg">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => setDrawerOpen(true)}
-                  style={{ borderRadius: "12px", padding: "0 16px", background: "var(--color-background-100)" }}
-                  leftSection={<IconFilter size={20} />}
-                >
-                  {t("search.filtersButton")}
-                </Button>
-              </Box>
-            )}
             <Button type="submit" size="lg" style={{ borderRadius: "12px", padding: "0 20px" }}>
               {t("search.searchButton")}
             </Button>
           </Box>
+        </Stack>
+
+        <GameFilterDrawer
+          opened={drawerOpen && selectedCategory === "games"}
+          onClose={() => setDrawerOpen(false)}
+          showIgdbId
+          showOrdering={false}
+          datePickerWithinPortal
+          initialFilters={otherFilters}
+          onSubmitHandlerCallback={prepareFiltersForRequest}
+        />
+
+        <GamePreviewDrawer
+          gameId={selectedCategory === "games" ? previewId : undefined}
+          results={previewableGames}
+          onShowGame={showOtherPreview}
+          onClose={closePreview}
+        />
+
+        <Stack gap={16}>
+          <Box className={styles.toolbar}>
+            <Text size="sm" c="dimmed" aria-live="polite" className={styles.count}>
+              {queryEnabled && resultCount !== undefined && describeCount(resultCount)}
+            </Text>
+            {selectedCategory === "games" && (
+              <>
+                <Select
+                  size="md"
+                  aria-label={t("gameList.sortLabel")}
+                  value={ordering || getDefaultSort(hasRelevance)}
+                  onChange={setOrdering}
+                  data={sortOptions}
+                  allowDeselect={false}
+                  className={styles.sort}
+                  classNames={{ input: styles.sortInput }}
+                />
+                <Button
+                  variant={hasActiveGameFilters ? "light" : "outline"}
+                  leftSection={<IconFilter size={18} />}
+                  aria-haspopup="dialog"
+                  onClick={() => setDrawerOpen(true)}
+                  className={styles.filters}
+                >
+                  {hasActiveGameFilters
+                    ? `${t("search.filtersButton")} (${activeFilterCount})`
+                    : t("search.filtersButton")}
+                </Button>
+              </>
+            )}
+            <Box className={styles.viewMode}>
+              <ListViewModeToggle />
+            </Box>
+          </Box>
 
           {selectedCategory === "games" && hasActiveGameFilters && (
             <ActiveFilterChips
+              justify="flex-start"
               filters={chipFilters}
               onRemove={key =>
                 navigate({ search: prev => ({ ...prev, [key]: undefined, page: undefined }), replace: true })
               }
-              onClearAll={() => navigate({ search: prev => ({ q: prev.q, category: prev.category }), replace: true })}
+              onClearAll={() =>
+                navigate({
+                  search: prev => ({ q: prev.q, category: prev.category, ordering: prev.ordering }),
+                  replace: true,
+                })
+              }
             />
           )}
+
+          <Panel p={{ base: 12, sm: 24 }} style={GRID_BOX_STYLE}>
+            {renderSearchContent()}
+          </Panel>
         </Stack>
-
-        <Drawer
-          opened={drawerOpen}
-          onClose={() => setDrawerOpen(false)}
-          position="right"
-          size="md"
-          title={
-            <Text fw={700} fz="xl" c="var(--color-text-900)">
-              {t("search.filtersButton")}
-            </Text>
-          }
-          padding="xl"
-          styles={{ body: { paddingBottom: "120px" } }}
-        >
-          {selectedCategory === "games" && (
-            <GameSearchFilter
-              showIgdbId
-              initialFilters={otherFilters}
-              onSubmitHandlerCallback={data => prepareFiltersForRequest(data)}
-            />
-          )}
-        </Drawer>
-
-        <Group align="flex-start" gap={24} wrap="nowrap">
-          {selectedCategory === "games" && (
-            <Panel visibleFrom="lg" w={320} style={{ flexShrink: 0 }}>
-              <Text fw={700} fz="lg" c="var(--color-text-900)" mb={16}>
-                {t("search.filtersButton")}
-              </Text>
-              <GameSearchFilter
-                key={JSON.stringify(otherFilters)}
-                showIgdbId
-                initialFilters={otherFilters}
-                onSubmitHandlerCallback={data => prepareFiltersForRequest(data)}
-              />
-            </Panel>
-          )}
-          <Stack gap={16} style={{ flex: 1, minWidth: 0 }}>
-            <Group justify="flex-end">
-              <ListViewModeToggle />
-            </Group>
-
-            <Panel
-              p={"32px"}
-              style={{
-                ...GRID_BOX_STYLE,
-                position: "relative",
-              }}
-            >
-              {renderSearchContent()}
-            </Panel>
-          </Stack>
-        </Group>
       </Stack>
     </PageShell>
   );

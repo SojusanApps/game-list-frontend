@@ -12,10 +12,11 @@ import { AppModal } from "@/components/ui/AppModal";
 import { Button } from "@/components/ui/Button";
 import { DraftNotice } from "@/components/ui/DraftNotice";
 import AsyncMultiSelectAutocomplete from "@/components/ui/Form/AsyncMultiSelectAutocomplete";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useModalDraft } from "@/hooks/useModalDraft";
 import i18n from "@/lib/i18n";
+import { usePreferencesStore } from "@/lib/preferencesStore";
 import { fireAndForget } from "@/utils/promiseUtils";
 
 import {
@@ -57,6 +58,7 @@ export default function CreateCollectionModal({
   mode = "create",
 }: Readonly<CreateCollectionModalProps>) {
   const { t } = useTranslation("collections");
+  const defaultVisibility = usePreferencesStore(state => state.collectionVisibility);
   const { mutate: createCollection, isPending: isCreatePending } = useCreateCollection();
   const { mutate: updateCollection, isPending: isUpdatePending } = useUpdateCollection();
 
@@ -72,7 +74,7 @@ export default function CreateCollectionModal({
     baseline: {
       name: initialData?.name ?? "",
       description: initialData?.description ?? "",
-      visibility: initialData?.visibility ?? VisibilityEnum.PUB,
+      visibility: initialData?.visibility ?? defaultVisibility,
       mode: initialData?.mode ?? ModeEnum.S,
       type: initialData?.type ?? TypeEnum.NOR,
       collaborators: initialData?.collaborators?.map(u => u.id.toString()) ?? [],
@@ -332,9 +334,7 @@ export default function CreateCollectionModal({
                   comboboxProps={{ withinPortal: true, middlewares: { flip: true, shift: true } }}
                   renderOption={item => (
                     <Group gap={12}>
-                      <Box style={{ width: 24, height: 24, borderRadius: "9999px", overflow: "hidden", flexShrink: 0 }}>
-                        <SafeImage src={item.friend.gravatar_url} alt={item.friend.username} />
-                      </Box>
+                      <UserAvatar name={item.friend.username} src={item.friend.gravatar_url} size={24} />
                       <Text span fw={500}>
                         {item.friend.username}
                       </Text>
@@ -376,18 +376,7 @@ export default function CreateCollectionModal({
                             border: "1px solid var(--color-background-200)",
                           }}
                         >
-                          <Box
-                            style={{
-                              width: 24,
-                              height: 24,
-                              borderRadius: "9999px",
-                              overflow: "hidden",
-                              flexShrink: 0,
-                              boxShadow: "0 0 0 1px var(--color-background-100)",
-                            }}
-                          >
-                            <SafeImage src={f.friend.gravatar_url} alt={f.friend.username} />
-                          </Box>
+                          <UserAvatar name={f.friend.username} src={f.friend.gravatar_url} size={24} />
                           <Text span fz="xs" fw={700} c="var(--color-text-700)">
                             {f.friend.username}
                           </Text>

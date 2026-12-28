@@ -6,9 +6,9 @@ import { useTranslation } from "react-i18next";
 
 import { Notification } from "@/client";
 import { Button } from "@/components/ui/Button";
-import { SafeImage } from "@/components/ui/SafeImage";
 import { TagChip } from "@/components/ui/TagChip";
 import { TruncatedText } from "@/components/ui/TruncatedText";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useConfirm } from "@/hooks/useConfirm";
 import { formatDisplayDate } from "@/utils/dateUtils";
 
@@ -163,11 +163,7 @@ export default function NotificationBell(): React.JSX.Element {
                       className={bellStyles.notificationItemLink}
                     >
                       <Box style={{ flexShrink: 0, position: "relative" }}>
-                        <SafeImage
-                          containerStyle={{ width: "40px", height: "40px", borderRadius: "9999px" }}
-                          src={displayEntity?.gravatar_url || undefined}
-                          alt={t("bell.actorAvatarAlt")}
-                        />
+                        <UserAvatar name={displayEntity?.str} src={displayEntity?.gravatar_url} size={40} />
                       </Box>
 
                       <Stack gap={0} style={{ minWidth: 0, flex: 1 }}>
@@ -213,7 +209,7 @@ export default function NotificationBell(): React.JSX.Element {
                     </Link>
                     {displayEntity?.type === "user" && (
                       <Box px={12} pb={12}>
-                        <FriendRequestActions senderId={displayEntity.id} />
+                        <FriendRequestActions senderId={displayEntity.id} unreadNotificationId={notification.id} />
                       </Box>
                     )}
                   </Box>

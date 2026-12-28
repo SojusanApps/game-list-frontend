@@ -13,6 +13,9 @@ const PING_TIMEOUT_MS = 1000;
  */
 const SYNC_TIMEOUT_MS = 120_000;
 
+/** `error` of a sync the extension stopped answering; every other error is text from the extension. */
+export const SYNC_TIMEOUT_ERROR = "timeout";
+
 type MessageTarget = Pick<Window, "postMessage" | "addEventListener" | "removeEventListener"> & {
   location: { origin: string };
 };
@@ -129,5 +132,5 @@ export async function requestPlatformSync(
       return true;
     },
   );
-  return result ?? { platform, status: "error", entries: [], count: 0, error: "timeout" };
+  return result ?? { platform, status: "error", entries: [], count: 0, error: SYNC_TIMEOUT_ERROR };
 }

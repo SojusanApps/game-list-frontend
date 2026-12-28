@@ -3,6 +3,7 @@ import {
   GameTranslationSuggestionsListData,
   GameTranslationSuggestionsRejectCreateData,
   GameTranslationSuggestionsWithdrawCreateData,
+  TranslationSuggestionAccept,
   TranslationSuggestionCreateWritable,
 } from "@/client";
 import { handleApiError } from "@/utils/apiUtils";
@@ -17,7 +18,7 @@ export interface TranslationSuggestionRejectBody {
 
 export const getTranslationSuggestions = async (query?: TranslationSuggestionListQuery) => {
   const { data, error, response } = await GameService.gameTranslationSuggestionsList({ query });
-  if (response?.status !== StatusCode.OK) {
+  if (response?.status !== StatusCode.OK || !data) {
     return await handleApiError(error, response);
   }
   return data;
@@ -39,8 +40,11 @@ export const withdrawTranslationSuggestion = async (path: TranslationSuggestionW
   return data;
 };
 
-export const acceptTranslationSuggestion = async (path: TranslationSuggestionModerationPath) => {
-  const { data, error, response } = await GameService.gameTranslationSuggestionsAcceptCreate({ path });
+export const acceptTranslationSuggestion = async (
+  path: TranslationSuggestionModerationPath,
+  body: TranslationSuggestionAccept = {},
+) => {
+  const { data, error, response } = await GameService.gameTranslationSuggestionsAcceptCreate({ path, body });
   if (response?.status !== StatusCode.OK) {
     return await handleApiError(error, response);
   }

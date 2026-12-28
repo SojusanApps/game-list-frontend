@@ -1,0 +1,41 @@
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* Stays in view while the fields scroll under it; the negative margins cancel the drawer's padding. */
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+  margin: auto calc(-1 * var(--mantine-spacing-xl)) 0;
+  padding: 16px var(--mantine-spacing-xl);
+  background: var(--mantine-color-body);
+  border-top: 1px solid var(--color-background-300);
+}
+
+.apply {
+  flex: 1;
+}
+
+.advancedToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-link);
+}
+
+.advancedToggle svg {
+  transition: transform 150ms;
+}
+
+.advancedToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}

@@ -84,7 +84,8 @@
   transition: color 150ms;
 }
 
-@media (max-width: 768px) {
+/* Below this width the three columns no longer fit next to each other (the Polish links are the longest). */
+@media (max-width: 52em) {
   .footerInner {
     grid-template-columns: 1fr;
     justify-items: center;

@@ -15,6 +15,8 @@ interface AppModalProps {
   subtitle?: React.ReactNode;
   size?: ModalSize;
   centered?: boolean;
+  /** Extra buttons next to the close button, e.g. a menu. */
+  headerActions?: React.ReactNode;
   /** Sticky bar at the bottom of the modal — usually the action buttons. */
   footer?: React.ReactNode;
   /**
@@ -25,6 +27,8 @@ interface AppModalProps {
   /** Override the body padding (default 32). */
   bodyPadding?: number | string;
   closeButtonLabel?: string;
+  /** Only for a dialog that can open on top of another one; both sit on the same layer otherwise. */
+  zIndex?: number | string;
   children: React.ReactNode;
 }
 
@@ -46,10 +50,12 @@ export function AppModal({
   subtitle,
   size = "lg",
   centered = false,
+  headerActions,
   footer,
   fullScreenOnMobile = false,
   bodyPadding,
   closeButtonLabel,
+  zIndex,
   children,
 }: Readonly<AppModalProps>) {
   const { t } = useTranslation();
@@ -75,15 +81,18 @@ export function AppModal({
           </Text>
         )}
       </Box>
-      <ActionIcon
-        onClick={onClose}
-        variant="subtle"
-        size="lg"
-        aria-label={closeButtonLabel ?? t("closeModal")}
-        style={{ borderRadius: "9999px", color: "var(--color-text-400)", flexShrink: 0 }}
-      >
-        <IconX style={{ width: 24, height: 24 }} />
-      </ActionIcon>
+      <Group gap={4} wrap="nowrap" style={{ flexShrink: 0 }}>
+        {headerActions}
+        <ActionIcon
+          onClick={onClose}
+          variant="subtle"
+          size="lg"
+          aria-label={closeButtonLabel ?? t("closeModal")}
+          style={{ borderRadius: "9999px", color: "var(--color-text-400)" }}
+        >
+          <IconX style={{ width: 24, height: 24 }} />
+        </ActionIcon>
+      </Group>
     </Group>
   );
 
@@ -101,6 +110,7 @@ export function AppModal({
       fullScreen={isFullScreen}
       size={size}
       centered={centered}
+      zIndex={zIndex}
       overlayProps={{ backgroundOpacity: 0.6 }}
     >
       <Stack gap={0} style={isFullScreen ? { height: "100dvh" } : { maxHeight: "calc(100dvh - 10dvh)" }}>

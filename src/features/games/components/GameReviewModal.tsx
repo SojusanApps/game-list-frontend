@@ -1,4 +1,4 @@
-import { Textarea, Stack, Group, Text, Select, Box, SimpleGrid, UnstyledButton } from "@mantine/core";
+import { Textarea, Stack, Group, Text, Select, Box, Radio } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,6 @@ import { DraftNotice } from "@/components/ui/DraftNotice";
 import { useCurrentUserId } from "@/features/auth";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useModalDraft } from "@/hooks/useModalDraft";
-import { useResettableState } from "@/hooks/useResettableState";
 
 import { useCreateGameReview, useUpdateGameReview, useDeleteGameReview } from "../hooks/gameQueries";
 import { getRecommendationConfig, RECOMMENDATION_ORDER } from "../utils/recommendationConfig";
@@ -84,12 +83,6 @@ export function GameReviewModal({
       validate: { review: validateReview, recommendation: validateRecommendation, language: validateLanguage },
     },
   });
-
-  // Step 1 (language) is shown until a language is set, so a new review always asks for one.
-  // A restored draft or an existing review already has a language and opens on the text step.
-  const [isChangingLanguage, setIsChangingLanguage] = useResettableState(false, [opened]);
-  const language = form.values.language;
-  const isLanguageStep = !language || isChangingLanguage;
 
   const { mutateAsync: createReview, isPending: isCreating } = useCreateGameReview();
   const { mutateAsync: updateReview, isPending: isUpdating } = useUpdateGameReview();
@@ -191,16 +184,14 @@ export function GameReviewModal({
               <Button variant="outline" onClick={onClose} disabled={isPending}>
                 {t("reviewModal.cancelButton")}
               </Button>
-              {!isLanguageStep && (
-                <Button
-                  type="submit"
-                  form="game-review-form"
-                  isLoading={isCreating || isUpdating}
-                  disabled={isOverLimit || isPending}
-                >
-                  {isEditing ? t("reviewModal.saveButton") : t("reviewModal.submitButton")}
-                </Button>
-              )}
+              <Button
+                type="submit"
+                form="game-review-form"
+                isLoading={isCreating || isUpdating}
+                disabled={isOverLimit || isPending}
+              >
+                {isEditing ? t("reviewModal.saveButton") : t("reviewModal.submitButton")}
+              </Button>
             </Group>
           </Group>
         }
@@ -208,112 +199,63 @@ export function GameReviewModal({
         <form id="game-review-form" onSubmit={form.onSubmit(handleSubmit)}>
           <Stack gap={16}>
             {hasDraft && <DraftNotice onDiscard={discardDraft} />}
-            {isLanguageStep ? (
-              <Stack gap={12}>
-                <Text fw={600}>{t("reviewModal.languageQuestion")}</Text>
-                <Text fz="sm" c="dimmed">
-                  {t("reviewModal.languageHint")}
-                </Text>
-                <SimpleGrid cols={2} spacing={12}>
-                  {REVIEW_LANGUAGE_ORDER.map(option => (
-                    <UnstyledButton
-                      key={option}
-                      type="button"
-                      onClick={() => {
-                        form.setFieldValue("language", option);
-                        setIsChangingLanguage(false);
-                      }}
-                      aria-pressed={language === option}
-                      style={{
-                        padding: "24px 16px",
-                        borderRadius: 12,
-                        textAlign: "center",
-                        fontWeight: 700,
-                        fontSize: 18,
-                        border:
-                          language === option
-                            ? "2px solid var(--color-primary-600)"
-                            : "1px solid var(--color-background-200)",
-                      }}
-                    >
-                      {t(`reviewLanguage.${option}`)}
-                    </UnstyledButton>
-                  ))}
-                </SimpleGrid>
-                {form.errors.language && (
-                  <Text fz="xs" c="red">
-                    {form.errors.language}
-                  </Text>
-                )}
-              </Stack>
-            ) : (
-              <>
-                <Group gap={8} align="center">
-                  <Text fz="sm" c="dimmed">
-                    {t("reviewModal.languageLabel")}
-                  </Text>
-                  <UnstyledButton
-                    type="button"
-                    onClick={() => setIsChangingLanguage(true)}
-                    aria-label={t("reviewModal.changeLanguage")}
-                    style={{
-                      padding: "2px 10px",
-                      borderRadius: 9999,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      border: "1px solid var(--color-primary-600)",
-                      color: "var(--color-primary-600)",
-                    }}
-                  >
-                    {language ? t(`reviewLanguage.${language}`) : ""}
-                  </UnstyledButton>
-                </Group>
-                <Select
-                  label={t("reviewModal.recommendationLabel")}
-                  placeholder={t("reviewModal.recommendationPlaceholder")}
-                  data={RECOMMENDATION_ORDER.map(value => ({
-                    value,
-                    label: getRecommendationConfig(value)?.label ?? value,
-                  }))}
-                  renderOption={({ option }) => (
-                    <Box
-                      style={{
-                        ...getRecommendationConfig(option.value as RecommendationEnum)?.badgeStyle,
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        padding: "2px 8px",
-                        borderRadius: "6px",
-                        display: "inline-block",
-                      }}
-                    >
-                      {option.label}
-                    </Box>
-                  )}
-                  styles={{
-                    input: {
-                      ...getRecommendationConfig(form.values.recommendation ?? undefined)?.badgeStyle,
-                      fontWeight: 700,
-                    },
+            {/* Never preselected: the author states the review's language explicitly (see Review Language in CONTEXT.md). */}
+            <Radio.Group
+              label={t("reviewModal.languageQuestion")}
+              description={t("reviewModal.languageHint")}
+              {...form.getInputProps("language")}
+              value={form.values.language ?? ""}
+            >
+              <Group gap={24} mt={8}>
+                {REVIEW_LANGUAGE_ORDER.map(option => (
+                  <Radio key={option} value={option} label={t(`reviewLanguage.${option}`)} />
+                ))}
+              </Group>
+            </Radio.Group>
+            <Select
+              label={t("reviewModal.recommendationLabel")}
+              placeholder={t("reviewModal.recommendationPlaceholder")}
+              data={RECOMMENDATION_ORDER.map(value => ({
+                value,
+                label: getRecommendationConfig(value)?.label ?? value,
+              }))}
+              renderOption={({ option }) => (
+                <Box
+                  style={{
+                    ...getRecommendationConfig(option.value as RecommendationEnum)?.badgeStyle,
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    borderRadius: "6px",
+                    display: "inline-block",
                   }}
-                  {...form.getInputProps("recommendation")}
-                />
-                <Stack gap={4}>
-                  <Textarea
-                    {...form.getInputProps("review")}
-                    label={t("reviewModal.reviewLabel")}
-                    description={
-                      <Text component="span" fz="xs" c={isOverLimit ? "error" : "dimmed"}>
-                        {charCount} / {MAX_REVIEW_LENGTH}
-                      </Text>
-                    }
-                    placeholder={t("reviewModal.reviewPlaceholder")}
-                    minRows={6}
-                    autosize
-                    maxRows={16}
-                  />
-                </Stack>
-              </>
-            )}
+                >
+                  {option.label}
+                </Box>
+              )}
+              styles={{
+                input: {
+                  ...getRecommendationConfig(form.values.recommendation ?? undefined)?.badgeStyle,
+                  fontWeight: 700,
+                },
+              }}
+              {...form.getInputProps("recommendation")}
+            />
+            <Stack gap={4}>
+              <Textarea
+                {...form.getInputProps("review")}
+                label={t("reviewModal.reviewLabel")}
+                description={
+                  <Text component="span" fz="xs" c={isOverLimit ? "error" : "dimmed"}>
+                    {charCount} / {MAX_REVIEW_LENGTH}
+                  </Text>
+                }
+                placeholder={t("reviewModal.reviewPlaceholder")}
+                minRows={6}
+                autosize
+                maxRows={16}
+              />
+            </Stack>
           </Stack>
         </form>
       </AppModal>

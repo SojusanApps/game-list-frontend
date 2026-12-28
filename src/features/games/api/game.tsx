@@ -17,7 +17,6 @@ import {
   GameGamesReleaseCalendarListData,
   GameGameFollowsListData,
   GameGameFollowsCreateData,
-  GameListBulkCreateItemWritable,
   StoreLinkItem,
   StoreMappingRef,
   StoreEntry,
@@ -301,16 +300,17 @@ export const storeNotAGameGameList = async (entries: Array<StoreMappingRef>) => 
 };
 
 export const storeLinkGameList = async (entries: Array<StoreLinkItem>) => {
-  const { error, response } = await GameService.gameGameListsStoreLinkCreate({ body: { entries } });
-  if (response?.status !== StatusCode.NO_CONTENT) {
-    return await handleApiError(error, response);
-  }
-};
-
-export const bulkCreateGameList = async (body: Array<GameListBulkCreateItemWritable>) => {
-  const { data, error, response } = await GameService.gameGameListsBulkCreateCreate({ body });
-  if (response?.status !== StatusCode.OK && response?.status !== StatusCode.CREATED) {
+  const { data, error, response } = await GameService.gameGameListsStoreLinkCreate({ body: { entries } });
+  if (response?.status !== StatusCode.OK || !data) {
     return await handleApiError(error, response);
   }
   return data;
+};
+
+export const getListedGameIds = async () => {
+  const { data, error, response } = await GameService.gameGameListsGameIdsRetrieve();
+  if (response?.status !== StatusCode.OK || !data) {
+    return await handleApiError(error, response);
+  }
+  return data.game_ids;
 };

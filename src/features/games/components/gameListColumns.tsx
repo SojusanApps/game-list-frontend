@@ -9,14 +9,17 @@ import { type PaginatedTableFeatures } from "@/components/ui/PaginatedTable";
 import { TruncatedText } from "@/components/ui/TruncatedText";
 import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBIntegration";
 import { getStatusConfig } from "@/features/games/utils/statusConfig";
-import { StatusIcon } from "@/features/games/utils/StatusIcon";
 import { ReportButton } from "@/features/moderation/components/ReportButton";
+import { formatDisplayDate } from "@/utils/dateUtils";
+import { playtimeMinutesToHours } from "@/utils/playtimeUtils";
+import { handlePreviewClick } from "@/utils/previewClick";
 
 import { CoverThumb } from "./CoverThumb";
 import { ScoreBadge } from "./ScoreBadge";
+import { StatusChip } from "./StatusChip";
 
-const COVER_WIDTH = 96;
-const COVER_HEIGHT = 128;
+const COVER_WIDTH = 40;
+const COVER_HEIGHT = 56;
 const EMPTY = "—";
 
 const columnHelper = createColumnHelper<PaginatedTableFeatures, GameList>();
@@ -25,7 +28,7 @@ interface CreateGameListColumnsArgs {
   t: TFunction<"games">;
   isOwner: boolean;
   ownerUsername?: string;
-  onEdit: (gameId: number) => void;
+  onEdit: (gameListItem: GameList) => void;
 }
 
 export function createGameListColumns({
@@ -42,7 +45,7 @@ export function createGameListColumns({
         <CoverThumb
           src={
             row.original.game_cover_image
-              ? getIGDBImageURL(row.original.game_cover_image, IGDBImageSize.COVER_BIG_264_374)
+              ? getIGDBImageURL(row.original.game_cover_image, IGDBImageSize.COVER_SMALL_90_128)
               : undefined
           }
           alt={row.original.title}
@@ -59,7 +62,9 @@ export function createGameListColumns({
           <Link
             to="/game/$id/$slug"
             params={{ id: String(info.row.original.game_id), slug: info.row.original.game_slug }}
-            style={{ fontWeight: 600, color: "var(--mantine-color-primary-6)" }}
+            aria-haspopup={isOwner ? "dialog" : undefined}
+            onClick={isOwner ? event => handlePreviewClick(event, () => onEdit(info.row.original)) : undefined}
+            style={{ fontWeight: 600, color: "var(--color-link)" }}
           >
             {info.getValue()}
           </Link>
@@ -80,26 +85,36 @@ export function createGameListColumns({
       id: "status",
       header: t("gameList.table.status"),
       cell: info => {
-        const config = getStatusConfig(info.getValue());
-        if (!config) {
-          return <Text fz="sm">{EMPTY}</Text>;
-        }
-        return (
-          <Badge
-            variant="light"
-            size="sm"
-            leftSection={<StatusIcon status={info.getValue()} size={12} />}
-            style={{ ...config.badgeStyle, borderWidth: 1, borderStyle: "solid" }}
-          >
-            {config.label}
-          </Badge>
-        );
+        const status = info.getValue();
+        return getStatusConfig(status) ? <StatusChip status={status} /> : <Text fz="sm">{EMPTY}</Text>;
       },
     }),
     columnHelper.accessor("score", {
       id: "score",
       header: t("gameList.table.score"),
       cell: info => <ScoreBadge score={info.getValue()} />,
+    }),
+    columnHelper.accessor("playtime", {
+      id: "playtime",
+      header: t("gameList.table.playtime"),
+      cell: info => {
+        const hours = playtimeMinutesToHours(info.getValue());
+        return (
+          <Text fz="sm" style={{ whiteSpace: "nowrap" }}>
+            {hours ? t("gameList.table.hours", { hours }) : EMPTY}
+          </Text>
+        );
+      },
+    }),
+    columnHelper.accessor("started_at", {
+      id: "started",
+      header: t("gameList.table.started"),
+      cell: info => <Text fz="sm">{formatDisplayDate(info.getValue()) ?? EMPTY}</Text>,
+    }),
+    columnHelper.accessor("completed_at", {
+      id: "completed",
+      header: t("gameList.table.completed"),
+      cell: info => <Text fz="sm">{formatDisplayDate(info.getValue()) ?? EMPTY}</Text>,
     }),
     columnHelper.display({
       id: "note",
@@ -138,7 +153,7 @@ export function createGameListColumns({
             aria-label={t("gameList.table.edit")}
             onClick={event => {
               event.stopPropagation();
-              onEdit(row.original.game_id);
+              onEdit(row.original);
             }}
           >
             <IconEdit size={18} />

@@ -58,12 +58,7 @@ export default function GameListUpdate({ latestGameListUpdate }: Readonly<GameLi
           >
             {latestGameListUpdate.title}
           </TruncatedText>
-          <Text
-            component="span"
-            size="xs"
-            c="var(--color-text-400)"
-            style={{ whiteSpace: "nowrap", flexShrink: 0, opacity: 0.7 }}
-          >
+          <Text component="span" size="xs" c="var(--color-text-400)" style={{ whiteSpace: "nowrap", flexShrink: 0 }}>
             {formatDisplayDate(latestGameListUpdate?.last_modified_at)}
           </Text>
         </Group>
@@ -93,7 +88,6 @@ export default function GameListUpdate({ latestGameListUpdate }: Readonly<GameLi
                 style={{
                   fontSize: 12,
                   fontWeight: 700,
-                  opacity: 0.6,
                 }}
               >
                 {t("profile.score")}

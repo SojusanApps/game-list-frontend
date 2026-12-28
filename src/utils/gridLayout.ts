@@ -3,17 +3,11 @@ import type React from "react";
 /** Height of a poster card relative to its width (264x374 IGDB cover). */
 export const CARD_HEIGHT_TO_WIDTH_RATIO = 374 / 264;
 
-/** Height of a viewport-sized grid area: fits the screen, but never below 500px or above 850px. */
-export const GRID_VIEWPORT_HEIGHT = "clamp(500px, calc(100vh - 250px), 850px)";
-
-/**
- * Style for the box that wraps a `VirtualGridList`. The grid stretches to fill it, so the box
- * decides how much of the list is visible. Spread it in place of a fixed `minHeight`.
- */
+/** Style for the box around a results grid or table. The minimum keeps loading and empty states from collapsing it. */
 export const GRID_BOX_STYLE: React.CSSProperties = {
   display: "flex",
   flexDirection: "column",
-  minHeight: GRID_VIEWPORT_HEIGHT,
+  minHeight: 320,
 };
 
 interface CardRowHeightParams {

@@ -11,7 +11,7 @@ import { setCustomNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/ut
 import { Box } from "@mantine/core";
 import * as React from "react";
 
-import type { User } from "@/client";
+import type { GameList, User } from "@/client";
 
 import { GameCard } from "./GameCard";
 
@@ -38,6 +38,8 @@ interface SortableGameCardProps {
     edge: Edge | null,
   ) => void;
   onMoveToTier?: (targetTierId: string) => void;
+  myEntry?: GameList | null;
+  onEditEntry: (gameId: number) => void;
 }
 
 export const SortableGameCard = React.memo(function SortableGameCardInner(props: SortableGameCardProps) {
@@ -57,6 +59,8 @@ export const SortableGameCard = React.memo(function SortableGameCardInner(props:
     isOwner,
     onReorder,
     onMoveToTier,
+    myEntry,
+    onEditEntry,
   } = props;
   const dragRef = React.useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -179,6 +183,8 @@ export const SortableGameCard = React.memo(function SortableGameCardInner(props:
         onDescriptionChange={onDescriptionChange}
         onMoveToTier={onMoveToTier}
         currentTier={tierId}
+        myEntry={myEntry}
+        onEditEntry={onEditEntry}
       />
       {/* Show placeholder box at destination */}
       {closestEdge && (

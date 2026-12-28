@@ -7,6 +7,7 @@ import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
 import { useGetUserDetails } from "@/features/users/hooks/userQueries";
 
+import { CompareSummary } from "../components/CompareSummary";
 import { CompareUserChip } from "../components/CompareUserChip";
 import { GameListCompareTable } from "../components/GameListCompareTable";
 import { useGameListCompareQuery } from "../hooks/useGameListQueries";
@@ -39,7 +40,7 @@ export default function GameListComparePage(): React.JSX.Element {
   return (
     <PageShell width="wide">
       <PageMeta title={pageTitle} noindex />
-      <Stack gap={40}>
+      <Stack gap={32}>
         <Title
           order={1}
           fz={{ base: 30, md: 36 }}
@@ -69,6 +70,13 @@ export default function GameListComparePage(): React.JSX.Element {
           </Stack>
         ) : (
           <Stack gap={24}>
+            {compareData && (
+              <CompareSummary
+                commonRows={compareData.common}
+                firstUserDetails={firstUserDetails}
+                secondUserDetails={secondUserDetails}
+              />
+            )}
             {sections.map(section => (
               <GameListCompareTable
                 key={section.key}

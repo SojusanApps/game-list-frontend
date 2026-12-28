@@ -1,0 +1,14 @@
+.slide {
+  z-index: 1;
+}
+
+/* The hovered card grows over its neighbours. */
+.slide:has(:hover) {
+  z-index: 100;
+}
+
+/* No arrow when there is nothing more to scroll to. */
+.control[data-inactive] {
+  opacity: 0;
+  pointer-events: none;
+}

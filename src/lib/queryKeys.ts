@@ -38,7 +38,7 @@ export const gameListKeys = {
   infinite: (userId: number, status: string | null, filters?: object) =>
     [...gameListKeys.all, "infinite", userId, status, filters] as const,
   randomPtp: (userId: number) => [...gameListKeys.all, "random-ptp", userId] as const,
-  export: () => [...gameListKeys.all, "export"] as const,
+  gameIds: () => [...gameListKeys.all, "game-ids"] as const,
   compare: (firstUserId: number, secondUserId: number) =>
     [...gameListKeys.all, "compare", firstUserId, secondUserId] as const,
   /** Mutation key shared by create/update/delete of a Game List Entry, so they can see each other in flight. */
@@ -56,6 +56,7 @@ export const userKeys = {
   details: () => [...userKeys.all, "detail"] as const,
   detail: (id: number) => [...userKeys.details(), id] as const,
   me: () => [...userKeys.all, "me"] as const,
+  search: (username: string) => [...userKeys.all, "search", username] as const,
 };
 
 export const friendshipKeys = {
@@ -116,4 +117,9 @@ export const reportKeys = {
   all: ["reports"] as const,
   lists: () => [...reportKeys.all, "list"] as const,
   list: (query: object | undefined) => [...reportKeys.lists(), query] as const,
+};
+
+/** How many items wait in the review queues of the admin panel. */
+export const queueCountKeys = {
+  all: ["queue-counts"] as const,
 };

@@ -20,6 +20,7 @@ interface GameListCompareTableProps {
 }
 
 const ROW_HEIGHT_ESTIMATE = 88;
+const HEADER_HEIGHT = 56;
 const VIRTUALIZER_OVERSCAN = 5;
 const MAX_CONTAINER_HEIGHT = 480;
 
@@ -82,7 +83,7 @@ export function GameListCompareTable({
       return;
     }
     // Mantine's Accordion collapses this section via `display: none` on an ancestor, without
-    // unmounting it. Our container's height is a fixed constant (MAX_CONTAINER_HEIGHT), so it
+    // unmounting it. Our container's height is a fixed constant for the given rows, so it
     // reports the exact same size before hiding and after revealing — ResizeObserver has
     // nothing "changed" to report, so tanstack-virtual never re-measures and stays frozen on
     // whatever it last computed (often 0 rows, captured mid-collapse-animation). Watch the
@@ -103,16 +104,18 @@ export function GameListCompareTable({
   const totalSize = rowVirtualizer.getTotalSize();
   const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
   const paddingBottom = lastVirtualRow ? totalSize - lastVirtualRow.end : 0;
+  // Short lists are shown whole; only long ones scroll inside the section.
+  const containerHeight = Math.min(MAX_CONTAINER_HEIGHT, HEADER_HEIGHT + rows.length * ROW_HEIGHT_ESTIMATE);
   const columnCount = table.getAllLeafColumns().length;
 
   return (
-    <CollapsibleSection title={heading} count={section.count} defaultOpen>
+    <CollapsibleSection title={heading} count={section.count} defaultOpen={section.key === "common"}>
       {section.rows.length === 0 ? (
         <Text c="var(--color-text-500)" fs="italic">
           {t("compare.emptySection")}
         </Text>
       ) : (
-        <ScrollArea viewportRef={scrollContainerRef} style={{ height: MAX_CONTAINER_HEIGHT }}>
+        <ScrollArea viewportRef={scrollContainerRef} style={{ height: containerHeight }}>
           <Table highlightOnHover className={styles.compareTable}>
             <colgroup>
               {table.getAllLeafColumns().map(column => (

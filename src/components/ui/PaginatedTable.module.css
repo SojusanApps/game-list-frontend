@@ -1,0 +1,21 @@
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: inherit;
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.sortButton svg {
+  opacity: 0.45;
+}
+
+.sortButton:hover svg,
+.sortButton[data-active] svg {
+  opacity: 1;
+}
+
+.sortButton[data-active] {
+  color: var(--color-link);
+}

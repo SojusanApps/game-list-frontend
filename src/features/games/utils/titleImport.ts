@@ -1,126 +1,79 @@
-import type { PlatformEnum, StoreEntry, StoreLinkItem } from "@/client";
-
-/** The backend accepts this many store entries per store-import request. */
-export const STORE_IMPORT_CHUNK_SIZE = 5000;
+import type { StoreEntry, StoreLinkItem, StoreMappingRef, StoreSuggestedGame, StoreUnmatchedEntry } from "@/client";
 
 /**
- * Parse the raw textarea content into a clean list of titles:
- * one per line, trimmed, empty lines dropped, deduped case-insensitively
- * (first occurrence wins).
+ * Store entries sent per store-import request. The backend takes up to 5000, but smaller requests let the page show
+ * how far the import is.
  */
-export function parseTitles(raw: string): string[] {
-  const seen = new Set<string>();
-  const titles: string[] = [];
-  for (const line of raw.split(/\r?\n/)) {
-    const title = line.trim();
-    if (!title) {
-      continue;
-    }
-    const key = title.toLowerCase();
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    titles.push(title);
-  }
-  return titles;
-}
+export const STORE_IMPORT_CHUNK_SIZE = 1000;
 
-export interface TitleGamePick<TGame extends { id: number }> {
-  title: string;
+/** The part of a store entry that identifies it: a store and the store's own id of the game. */
+export type StoreRef = Pick<StoreEntry, "platform" | "store_id">;
+
+/** Key of a store entry. Titles cannot be keys: two stores may sell different games under one title. */
+export const entryKey = (entry: StoreRef) => `${entry.platform}:${entry.store_id}`;
+
+const titleKey = (title: string) => title.trim().toLowerCase();
+
+/** The game the user picked for one store entry. */
+export interface EntryPick<TGame extends { id: number }> {
+  entry: StoreEntry;
   game: TGame;
 }
 
 export interface DuplicateGroup<TGame extends { id: number }> {
   game: TGame;
-  titles: string[];
+  entries: StoreEntry[];
 }
 
-/** Group picks by game and return only the games chosen for more than one title. */
+/**
+ * Games picked for more than one title, with the entries they were picked for. The same title in several stores is
+ * just a game owned twice, so it is not reported.
+ */
 export function findDuplicateGroups<TGame extends { id: number }>(
-  picks: Array<TitleGamePick<TGame>>,
+  picks: Array<EntryPick<TGame>>,
 ): Array<DuplicateGroup<TGame>> {
   const byGameId = new Map<number, DuplicateGroup<TGame>>();
-  for (const pick of picks) {
-    const group = byGameId.get(pick.game.id);
+  for (const { entry, game } of picks) {
+    const group = byGameId.get(game.id);
     if (group) {
-      group.titles.push(pick.title);
+      group.entries.push(entry);
     } else {
-      byGameId.set(pick.game.id, { game: pick.game, titles: [pick.title] });
+      byGameId.set(game.id, { game, entries: [entry] });
     }
   }
-  return [...byGameId.values()].filter(group => group.titles.length > 1);
+  return [...byGameId.values()].filter(group => new Set(group.entries.map(entry => titleKey(entry.title))).size > 1);
 }
 
-/** The picked games deduped by ID, keeping first-pick order. */
-export function uniquePickedGames<TGame extends { id: number }>(picks: Array<TitleGamePick<TGame>>): TGame[] {
-  const seen = new Set<number>();
-  const games: TGame[] = [];
-  for (const pick of picks) {
-    if (!seen.has(pick.game.id)) {
-      seen.add(pick.game.id);
-      games.push(pick.game);
-    }
-  }
-  return games;
+/** How many different games were picked. */
+export function countPickedGames(picks: ReadonlyArray<{ game: { id: number } }>): number {
+  return new Set(picks.map(pick => pick.game.id)).size;
 }
 
-/** A store id a title came from, sent along with the picked game so the pick can be recorded as a Store Mapping. */
-export interface StoreRef {
-  platform: PlatformEnum;
-  store_id: string;
-  store_title: string;
+/**
+ * The game an entry almost certainly is: the only one in the catalogue with this title. `null` when there is none, or
+ * when several games share the title and the user has to choose.
+ */
+export function certainSuggestion(entry: Pick<StoreUnmatchedEntry, "suggestions">): StoreSuggestedGame | null {
+  return entry.suggestions.length === 1 ? entry.suggestions[0]! : null;
 }
 
-/** Store refs by lowercased title, matching how `parseTitles` treats titles. */
-export type StoreRefsByTitle = Record<string, StoreRef[]>;
-
-const titleKey = (title: string) => title.trim().toLowerCase();
-
-const entryKey = (entry: Pick<StoreEntry, "platform" | "store_id">) => `${entry.platform}:${entry.store_id}`;
-
-/** Add the refs of unmatched store entries; the same store id is never added twice. */
-export function addStoreRefs(
-  refs: StoreRefsByTitle,
-  platform: PlatformEnum,
-  entries: ReadonlyArray<{ store_id: string; title: string }>,
-): StoreRefsByTitle {
-  const next: StoreRefsByTitle = { ...refs };
-  for (const { store_id, title } of entries) {
-    const key = titleKey(title);
-    const existing = next[key] ?? [];
-    if (!existing.some(ref => ref.platform === platform && ref.store_id === store_id)) {
-      next[key] = [...existing, { platform, store_id, store_title: title.trim() }];
-    }
-  }
-  return next;
+/** The picks as store link requests. */
+export function storeLinksForPicks(picks: ReadonlyArray<EntryPick<{ id: number }>>): StoreLinkItem[] {
+  return picks.map(({ entry: { platform, store_id, title, wishlisted }, game }) => ({
+    platform,
+    store_id,
+    title,
+    wishlisted,
+    game: game.id,
+  }));
 }
 
-/** The store refs of one title. */
-export function storeRefsForTitle(refs: StoreRefsByTitle, title: string): StoreRef[] {
-  return refs[titleKey(title)] ?? [];
-}
-
-/** The store refs of every title in `titles`, for one picked game. */
-export function storeRefsForTitles(refs: StoreRefsByTitle, titles: readonly string[]): StoreRef[] {
-  return titles.flatMap(title => storeRefsForTitle(refs, title));
-}
-
-/** The store entries behind picks of games already on the user's list, as store link requests. */
-export function storeLinksForPicks(
-  entries: readonly StoreEntry[],
-  picks: ReadonlyArray<{ title: string; game: { id: number } }>,
-): StoreLinkItem[] {
-  const links = new Map<string, StoreLinkItem>();
-  for (const pick of picks) {
-    for (const entry of entries) {
-      if (titleKey(entry.title) === titleKey(pick.title)) {
-        links.set(entryKey(entry), { ...entry, game: pick.game.id });
-      }
-    }
-  }
-  return [...links.values()];
-}
+/** An entry as a reference for the not-a-game request. */
+export const toMappingRef = ({ platform, store_id, title }: StoreEntry): StoreMappingRef => ({
+  platform,
+  store_id,
+  store_title: title,
+});
 
 /** Splits store entries into request-sized chunks. */
 export function chunkStoreEntries<T>(entries: readonly T[]): T[][] {
@@ -132,24 +85,13 @@ export function chunkStoreEntries<T>(entries: readonly T[]): T[][] {
 }
 
 /** Add `incoming` store entries to the pending list, skipping ones whose platform and store id are already there. */
-export function mergeStoreEntries(current: readonly StoreEntry[], incoming: readonly StoreEntry[]): StoreEntry[] {
-  const seen = new Set(current.map(entry => entryKey(entry)));
-  const added = incoming.filter(entry => {
+export function mergeStoreEntries<T extends StoreRef>(current: readonly T[], incoming: readonly T[]): T[] {
+  const byKey = new Map(current.map(entry => [entryKey(entry), entry]));
+  for (const entry of incoming) {
     const key = entryKey(entry);
-    if (seen.has(key)) {
-      return false;
+    if (!byKey.has(key)) {
+      byKey.set(key, entry);
     }
-    seen.add(key);
-    return true;
-  });
-  return [...current, ...added];
-}
-
-/** The store refs of all `entries`, keyed by title. */
-export function storeRefsFromEntries(entries: readonly StoreEntry[]): StoreRefsByTitle {
-  let refs: StoreRefsByTitle = {};
-  for (const entry of entries) {
-    refs = addStoreRefs(refs, entry.platform, [entry]);
   }
-  return refs;
+  return [...byKey.values()];
 }

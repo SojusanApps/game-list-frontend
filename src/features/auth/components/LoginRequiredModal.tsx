@@ -1,4 +1,4 @@
-import { Group, Text } from "@mantine/core";
+import { getDefaultZIndex, Group, Text } from "@mantine/core";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -23,6 +23,8 @@ export function LoginRequiredModal(): React.JSX.Element {
       title={t("loginRequired.title")}
       size="sm"
       centered
+      // The action that asks for an account can be inside another dialog.
+      zIndex={getDefaultZIndex("overlay")}
       footer={
         <Group justify="flex-end">
           <Button variant="outline" onClick={close}>

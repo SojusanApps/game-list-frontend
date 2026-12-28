@@ -1,7 +1,6 @@
 {
   "list": {
     "loading": "Wczytywanie kolekcji...",
-    "ownerView": "Widok właściciela",
     "noCollections": "Nie znaleziono kolekcji",
     "noCollectionsDesc": "Ten użytkownik nie stworzył jeszcze żadnych kolekcji.",
     "createFirst": "Utwórz swoją pierwszą kolekcję",
@@ -52,7 +51,6 @@
   },
   "detail": {
     "pageTitle": "Szczegóły kolekcji",
-    "totalGames": "Łączna liczba gier",
     "removeSuccess": "Gra usunięta z kolekcji",
     "removeFailed": "Nie udało się usunąć gry",
     "removeTitle": "Usuń grę",
@@ -68,8 +66,22 @@
       "title": "Tytuł",
       "addedBy": "Dodane przez",
       "actions": "Akcje",
-      "remove": "Usuń grę",
-      "empty": "Brak gier w kolekcji"
+      "empty": "Brak gier w kolekcji",
+      "removeNamed": "Usuń {{title}} z kolekcji",
+      "averageScore": "Średnia ocena",
+      "myScore": "Moja ocena",
+      "myStatus": "Mój status"
+    },
+    "summary_one": "{{count}} gra · {{type}}",
+    "summary_few": "{{count}} gry · {{type}}",
+    "summary_many": "{{count}} gier · {{type}}",
+    "summary_other": "{{count}} gier · {{type}}",
+    "sort": {
+      "order": "Kolejność w kolekcji",
+      "myScoreDesc": "Moja ocena (malejąco)",
+      "myScoreAsc": "Moja ocena (rosnąco)",
+      "releaseDateDesc": "Data premiery (od najnowszych)",
+      "releaseDateAsc": "Data premiery (od najstarszych)"
     }
   },
   "header": {
@@ -128,10 +140,7 @@
     "errorTitle": "Błąd"
   },
   "descriptionModal": {
-    "rankingTitle": "Edytuj notatkę",
     "tierTitle": "Edytuj opis",
-    "rankingTextarea": "Dlaczego ta gra jest na tej pozycji?",
-    "rankingPlaceholder": "Dodaj swoje przemyślenia na temat rankingu tej gry...",
     "tierPlaceholder": "Uzasadnij umiejscowienie w tierze...",
     "tierWhyPrompt": "Dlaczego ta gra jest w tym tierze?",
     "characters": "znaków",
@@ -161,53 +170,57 @@
     "titleHighlight": "Grę"
   },
   "rankingList": {
-    "title": "Ranking",
-    "gamesInList_one": "{{count}} gra na tej liście",
-    "gamesInList_few": "{{count}} gry na tej liście",
-    "gamesInList_many": "{{count}} gier na tej liście",
-    "gamesInList_other": "{{count}} gier na tej liście",
-    "loadingTitle": "Ładowanie",
-    "loadingMessage": "Ładowanie kolejnych pozycji...",
-    "successTitle": "Sukces",
-    "itemsLoaded": "Załadowano pozycje",
-    "errorTitle": "Błąd",
-    "failedToLoad": "Nie udało się załadować pozycji",
-    "failedToReorder": "Nie udało się zmienić kolejności",
-    "failedToMoveUp": "Nie udało się przesunąć wyżej",
-    "failedToMoveDown": "Nie udało się przesunąć niżej",
-    "itemNotFound": "Nie znaleziono pozycji",
-    "cannotMoveToPosition": "Nie można przenieść na pozycję {{position}}. Dostępnych jest tylko {{count}} pozycji."
+    "moved": "{{title}}: teraz pozycja {{rank}}",
+    "noMatch": "Żadna gra w tym rankingu nie pasuje do wyszukiwania",
+    "clearSearch": "Wyczyść wyszukiwanie",
+    "viewLabel": "Widok rankingu",
+    "viewNotes": "Z notatkami",
+    "viewCompact": "Zwarty"
   },
   "favorite": {
     "add": "Dodaj do ulubionych",
     "remove": "Usuń z ulubionych"
   },
   "card": {
-    "game": "Gra",
-    "games": "Gry",
     "empty": "Pusta",
     "by": "autor:",
-    "gameAlt": "Gra {{index}}"
+    "gameAlt": "Gra {{index}}",
+    "gameCount_one": "{{count}} gra",
+    "gameCount_few": "{{count}} gry",
+    "gameCount_many": "{{count}} gier",
+    "gameCount_other": "{{count}} gier"
   },
   "rankingRow": {
-    "viewDetails": "Szczegóły",
     "editNote": "Edytuj notatkę",
     "addNote": "Dodaj notatkę",
-    "addNotePrompt": "+ Dodaj notatkę",
+    "hasNote": "Ma notatkę",
+    "gamePage": "Strona gry",
     "removeGame": "Usuń grę",
-    "clickToEditRank": "Kliknij, aby edytować pozycję",
-    "moveUp": "Przesuń w górę",
-    "moveDown": "Przesuń w dół",
-    "moreActions": "Więcej akcji"
+    "clickToEditRank": "Kliknij, aby wpisać nową pozycję",
+    "newRank": "Nowa pozycja: {{title}} (1–{{total}})",
+    "moveToTop": "Na samą górę",
+    "moveUp": "Wyżej",
+    "moveDown": "Niżej",
+    "moveToBottom": "Na koniec",
+    "moveToRank": "Na pozycję…",
+    "actionsFor": "Akcje: {{title}}"
+  },
+  "rankingNote": {
+    "label": "Notatka: {{title}}",
+    "addTo": "Dodaj notatkę: {{title}}",
+    "placeholder": "Dlaczego ta gra jest na tym miejscu?",
+    "hint": "Zapisuje się po wyjściu z pola, Esc cofa zmiany",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "showAll": "Pokaż całą",
+    "collapse": "Zwiń"
   },
   "tierList": {
-    "totalGames": "Łącznie",
-    "tierName": "Tier {{label}}",
     "itemCount_one": "{{count}} pozycja",
     "itemCount_few": "{{count}} pozycje",
     "itemCount_many": "{{count}} pozycji",
     "itemCount_other": "{{count}} pozycji",
-    "dragHint": "Przeciągnij i upuść gry tutaj",
+    "dragHint": "Upuść gry tutaj",
     "successTitle": "Sukces",
     "itemMoved": "Pozycja przeniesiona",
     "errorTitle": "Błąd",
@@ -222,6 +235,10 @@
     "descriptionUpdated": "Zaktualizowano opis",
     "failedToUpdateDescription": "Nie udało się zaktualizować opisu",
     "moreActions": "Więcej akcji",
-    "viewNote": "Zobacz notatkę"
+    "viewNote": "Zobacz notatkę",
+    "emptyTier": "Brak gier w tym tierze",
+    "unassigned": "Nieprzypisane",
+    "allAssigned": "Wszystkie gry mają swój tier.",
+    "moveGameToTier": "Przenieś „{{title}}” do tieru"
   }
 }

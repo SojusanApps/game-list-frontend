@@ -5,24 +5,31 @@ import type { TFunction } from "i18next";
 
 import { Company, GameSimpleList, User } from "@/client";
 import { type PaginatedTableFeatures } from "@/components/ui/PaginatedTable";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { translateGameType } from "@/features/games/utils/gameType";
 import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBIntegration";
 import { formatDisplayDate, formatDisplayDateTime } from "@/utils/dateUtils";
+import { handlePreviewClick } from "@/utils/previewClick";
 
 import { CoverThumb } from "./CoverThumb";
 import { ScoreBadge } from "./ScoreBadge";
 
-const AVATAR_SIZE = 96;
-const LOGO_WIDTH = 150;
-const LOGO_HEIGHT = 84;
-const COVER_WIDTH = 96;
-const COVER_HEIGHT = 128;
+const AVATAR_SIZE = 40;
+const LOGO_WIDTH = 100;
+const LOGO_HEIGHT = 56;
+const COVER_WIDTH = 40;
+const COVER_HEIGHT = 56;
 const EMPTY = "—";
 
-const linkStyle: React.CSSProperties = { fontWeight: 600, color: "var(--mantine-color-primary-6)" };
+const linkStyle: React.CSSProperties = { fontWeight: 600, color: "var(--color-link)" };
 
 const gameColumnHelper = createColumnHelper<PaginatedTableFeatures, GameSimpleList>();
 
-export function createGameColumns(t: TFunction<"games">): ColumnDef<PaginatedTableFeatures, GameSimpleList, any>[] {
+export function createGameColumns(
+  t: TFunction<"games">,
+  /** Opens a preview when the title is clicked; without it the title leads to the game page. */
+  onPreview?: (game: GameSimpleList) => void,
+): ColumnDef<PaginatedTableFeatures, GameSimpleList, any>[] {
   return [
     gameColumnHelper.display({
       id: "cover",
@@ -31,7 +38,7 @@ export function createGameColumns(t: TFunction<"games">): ColumnDef<PaginatedTab
         <CoverThumb
           src={
             row.original.cover_image_id
-              ? getIGDBImageURL(row.original.cover_image_id, IGDBImageSize.COVER_BIG_264_374)
+              ? getIGDBImageURL(row.original.cover_image_id, IGDBImageSize.COVER_SMALL_90_128)
               : undefined
           }
           alt={row.original.title}
@@ -48,6 +55,8 @@ export function createGameColumns(t: TFunction<"games">): ColumnDef<PaginatedTab
           to="/game/$id/$slug"
           params={{ id: String(info.row.original.id), slug: info.row.original.slug ?? "" }}
           style={linkStyle}
+          aria-haspopup={onPreview && "dialog"}
+          onClick={onPreview && (event => handlePreviewClick(event, () => onPreview(info.row.original)))}
         >
           {info.getValue()}
         </Link>
@@ -61,7 +70,7 @@ export function createGameColumns(t: TFunction<"games">): ColumnDef<PaginatedTab
     gameColumnHelper.accessor("game_type", {
       id: "type",
       header: t("search.table.type"),
-      cell: info => <Text fz="sm">{info.getValue() || EMPTY}</Text>,
+      cell: info => <Text fz="sm">{info.getValue() ? translateGameType(info.getValue()) : EMPTY}</Text>,
     }),
     gameColumnHelper.accessor("game_status", {
       id: "status",
@@ -128,15 +137,7 @@ export function createUserColumns(t: TFunction<"games">): ColumnDef<PaginatedTab
     userColumnHelper.display({
       id: "avatar",
       header: "",
-      cell: ({ row }) => (
-        <CoverThumb
-          src={row.original.gravatar_url}
-          alt={row.original.username}
-          width={AVATAR_SIZE}
-          height={AVATAR_SIZE}
-          radius={9999}
-        />
-      ),
+      cell: ({ row }) => <UserAvatar name={row.original.username} src={row.original.gravatar_url} size={AVATAR_SIZE} />,
     }),
     userColumnHelper.accessor("username", {
       id: "username",

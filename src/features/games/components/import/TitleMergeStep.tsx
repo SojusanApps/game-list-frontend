@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 
 import IGDBImageSize, { getIGDBImageURL } from "../../utils/IGDBIntegration";
-import { DuplicateGroup, StoreRefsByTitle, storeRefsForTitle } from "../../utils/titleImport";
+import { DuplicateGroup, entryKey } from "../../utils/titleImport";
 import { StoreRefList } from "./StoreRefList";
 import { ImportedGame } from "./types";
 
@@ -14,7 +14,6 @@ import styles from "./TitleMergeStep.module.css";
 
 interface TitleMergeStepProps {
   groups: Array<DuplicateGroup<ImportedGame>>;
-  storeRefs: StoreRefsByTitle;
   importCount: number;
   isImporting: boolean;
   onBack: () => void;
@@ -25,14 +24,7 @@ interface TitleMergeStepProps {
  * Confirm-only step shown when several titles resolved to the same game:
  * each duplicated game will be imported once.
  */
-export const TitleMergeStep = ({
-  groups,
-  storeRefs,
-  importCount,
-  isImporting,
-  onBack,
-  onConfirm,
-}: TitleMergeStepProps) => {
+export const TitleMergeStep = ({ groups, importCount, isImporting, onBack, onConfirm }: TitleMergeStepProps) => {
   const { t } = useTranslation("games");
 
   return (
@@ -65,12 +57,12 @@ export const TitleMergeStep = ({
                     <Text fz="sm" c="dimmed">
                       {t("import.duplicatesChosenFor")}
                     </Text>
-                    {group.titles.map(title => (
-                      <Stack key={title} gap={2}>
+                    {group.entries.map(entry => (
+                      <Stack key={entryKey(entry)} gap={2}>
                         <Text fz="sm" fw={500} c="var(--color-text-700)">
-                          {title}
+                          {entry.title}
                         </Text>
-                        <StoreRefList refs={storeRefsForTitle(storeRefs, title)} />
+                        <StoreRefList refs={[entry]} />
                       </Stack>
                     ))}
                   </Stack>

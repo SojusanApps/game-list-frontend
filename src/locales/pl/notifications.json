@@ -7,15 +7,7 @@
     "confirmDelete": "Czy na pewno chcesz usunąć to powiadomienie?",
     "confirmDeleteAll": "Czy na pewno chcesz usunąć wszystkie przeczytane powiadomienia?",
     "noNotifications": "Nie znaleziono powiadomień.",
-    "tableStatus": "Status",
-    "tableUser": "Użytkownik",
-    "tableAction": "Akcja",
-    "tableCategory": "Kategoria",
-    "tableLevel": "Poziom",
-    "tableDate": "Data",
-    "tableActions": "Działania",
     "badgeNew": "Nowe",
-    "badgeRead": "Przeczytane",
     "tooltipMarkRead": "Oznacz jako przeczytane",
     "tooltipDelete": "Usuń",
     "filterAll": "Wszystkie",
@@ -34,7 +26,9 @@
     "levelError": "Błąd",
     "userAvatarAlt": "Awatar użytkownika",
     "unknown": "Nieznany",
-    "someone": "Ktoś"
+    "someone": "Ktoś",
+    "today": "Dzisiaj",
+    "yesterday": "Wczoraj"
   },
   "bell": {
     "title": "Powiadomienia",

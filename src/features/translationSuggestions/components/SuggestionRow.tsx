@@ -1,14 +1,15 @@
-import { Box, Group, Popover, Stack, Tabs, Text, Textarea } from "@mantine/core";
+import { Box, Group, SimpleGrid, Stack, Tabs, Text, Textarea } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { diffWords, type Change } from "diff";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import { TargetTypeEnum, TranslationSuggestion, TranslationSuggestionStatusEnum } from "@/client";
+import { FieldEnum, TargetTypeEnum, TranslationSuggestion, TranslationSuggestionStatusEnum } from "@/client";
 import { Button } from "@/components/ui/Button";
 import { UserChip } from "@/components/ui/UserChip";
 import { useCurrentUserId, useIsStaff } from "@/features/auth";
 import { ReportButton } from "@/features/moderation/components/ReportButton";
+import { ReviewActions } from "@/features/moderation/components/ReviewActions";
 import { WarnAndRemoveButton } from "@/features/moderation/components/WarnAndRemoveButton";
 
 import {
@@ -16,7 +17,13 @@ import {
   useRejectTranslationSuggestion,
   useWithdrawTranslationSuggestion,
 } from "../hooks/translationSuggestionQueries";
-import { canModerate, canWithdraw } from "../utils/translationSuggestion";
+import {
+  canModerate,
+  canWithdraw,
+  chooseSuggestionView,
+  PROPOSED_VALUE_MAX_LENGTH,
+  validateProposedValue,
+} from "../utils/translationSuggestion";
 
 const CODE_BLOCK_STYLE: React.CSSProperties = {
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
@@ -73,18 +80,38 @@ function ValueDiff({ current, proposed }: Readonly<{ current: string; proposed: 
 
 function ValueTabs({ current, proposed }: Readonly<{ current: string; proposed: string }>) {
   const { t } = useTranslation("games");
+  const defaultView = React.useMemo(() => chooseSuggestionView(current, proposed), [current, proposed]);
+  if (!current.trim()) {
+    return (
+      <Stack gap={4}>
+        <Text fz="xs" c="dimmed">
+          {t("translationSuggestionModal.noCurrentValue")}
+        </Text>
+        <Box style={CODE_BLOCK_STYLE}>{proposed}</Box>
+      </Stack>
+    );
+  }
   return (
-    <Tabs defaultValue="diff" keepMounted={false}>
+    <Tabs defaultValue={defaultView} keepMounted={false}>
       <Tabs.List>
-        <Tabs.Tab value="current">{t("translationSuggestionModal.currentTab")}</Tabs.Tab>
-        <Tabs.Tab value="proposed">{t("translationSuggestionModal.proposedTab")}</Tabs.Tab>
+        <Tabs.Tab value="side">{t("translationSuggestionModal.sideBySideTab")}</Tabs.Tab>
         <Tabs.Tab value="diff">{t("translationSuggestionModal.diffTab")}</Tabs.Tab>
       </Tabs.List>
-      <Tabs.Panel value="current" pt={8}>
-        <Box style={CODE_BLOCK_STYLE}>{current}</Box>
-      </Tabs.Panel>
-      <Tabs.Panel value="proposed" pt={8}>
-        <Box style={CODE_BLOCK_STYLE}>{proposed}</Box>
+      <Tabs.Panel value="side" pt={8}>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={12}>
+          <Stack gap={4}>
+            <Text fz="xs" fw={700} c="dimmed">
+              {t("translationSuggestionModal.currentTab")}
+            </Text>
+            <Box style={CODE_BLOCK_STYLE}>{current}</Box>
+          </Stack>
+          <Stack gap={4}>
+            <Text fz="xs" fw={700} c="dimmed">
+              {t("translationSuggestionModal.proposedTab")}
+            </Text>
+            <Box style={CODE_BLOCK_STYLE}>{proposed}</Box>
+          </Stack>
+        </SimpleGrid>
       </Tabs.Panel>
       <Tabs.Panel value="diff" pt={8}>
         <ValueDiff current={current} proposed={proposed} />
@@ -125,9 +152,14 @@ export function SuggestionRow({ suggestion }: Readonly<SuggestionRowProps>) {
   const currentUserId = useCurrentUserId();
   const isStaff = useIsStaff();
 
-  const [rejectOpened, setRejectOpened] = React.useState(false);
-  const [acceptOpened, setAcceptOpened] = React.useState(false);
-  const [rejectReason, setRejectReason] = React.useState("");
+  /** The text as corrected by an admin; null while the suggestion is not being corrected. */
+  const [correction, setCorrection] = React.useState<string | null>(null);
+  const isCorrecting = correction !== null;
+  const correctionRef = React.useRef<HTMLTextAreaElement>(null);
+
+  React.useEffect(() => {
+    if (isCorrecting) correctionRef.current?.focus();
+  }, [isCorrecting]);
 
   const { mutateAsync: withdrawSuggestion, isPending: isWithdrawing } = useWithdrawTranslationSuggestion();
   const { mutateAsync: acceptSuggestion, isPending: isAccepting } = useAcceptTranslationSuggestion();
@@ -136,53 +168,33 @@ export function SuggestionRow({ suggestion }: Readonly<SuggestionRowProps>) {
   const showWithdraw = canWithdraw(suggestion, currentUserId);
   const showModerate = canModerate(suggestion, isStaff);
 
-  const showError = () =>
-    notifications.show({
-      title: t("translationSuggestionModal.errorTitle"),
-      message: t("translationSuggestionModal.errorMessage"),
-      color: "red",
-    });
+  const correctionError = correction === null ? null : validateProposedValue(suggestion.field, correction);
+
+  const showSuccess = (message: string) =>
+    notifications.show({ title: t("translationSuggestionModal.successTitle"), message, color: "green" });
 
   const handleWithdraw = async () => {
     try {
       await withdrawSuggestion({ id: suggestion.id });
-      notifications.show({
-        title: t("translationSuggestionModal.successTitle"),
-        message: t("translationSuggestionModal.withdrawSuccess"),
-        color: "green",
-      });
+      showSuccess(t("translationSuggestionModal.withdrawSuccess"));
     } catch {
-      showError();
+      // toast shown by useAppMutation
     }
   };
 
   const handleAccept = async () => {
-    try {
-      await acceptSuggestion({ id: suggestion.id, gameId: suggestion.game.id });
-      notifications.show({
-        title: t("translationSuggestionModal.successTitle"),
-        message: t("translationSuggestionModal.acceptSuccess"),
-        color: "green",
-      });
-      setAcceptOpened(false);
-    } catch {
-      showError();
-    }
+    const corrected = correction?.trim();
+    await acceptSuggestion({
+      id: suggestion.id,
+      gameId: suggestion.game.id,
+      proposed_value: corrected === suggestion.proposed_value ? undefined : corrected,
+    });
+    showSuccess(t("translationSuggestionModal.acceptSuccess"));
   };
 
-  const handleReject = async () => {
-    try {
-      await rejectSuggestion({ id: suggestion.id, rejection_reason: rejectReason || undefined });
-      notifications.show({
-        title: t("translationSuggestionModal.successTitle"),
-        message: t("translationSuggestionModal.rejectSuccess"),
-        color: "green",
-      });
-      setRejectOpened(false);
-      setRejectReason("");
-    } catch {
-      showError();
-    }
+  const handleReject = async (reason: string | undefined) => {
+    await rejectSuggestion({ id: suggestion.id, rejection_reason: reason });
+    showSuccess(t("translationSuggestionModal.rejectSuccess"));
   };
 
   return (
@@ -219,6 +231,23 @@ export function SuggestionRow({ suggestion }: Readonly<SuggestionRowProps>) {
         </Group>
       </Group>
       <ValueTabs current={suggestion.current_value} proposed={suggestion.proposed_value} />
+      {correction !== null && (
+        <Textarea
+          ref={correctionRef}
+          label={t("translationSuggestionModal.correctionLabel")}
+          description={t("translationSuggestionModal.correctionHint")}
+          value={correction}
+          onChange={event => setCorrection(event.currentTarget.value)}
+          error={
+            correctionError &&
+            (correctionError === "required"
+              ? t("translationSuggestionModal.validationRequired")
+              : t("translationSuggestionModal.validationTooLong", { max: PROPOSED_VALUE_MAX_LENGTH[suggestion.field] }))
+          }
+          autosize
+          minRows={suggestion.field === FieldEnum.SUMMARY ? 4 : 1}
+        />
+      )}
       {suggestion.status === TranslationSuggestionStatusEnum.REJECTED && suggestion.rejection_reason && (
         <Text fz="xs" c="dimmed">
           {t("translationSuggestionModal.rejectionReason", { reason: suggestion.rejection_reason })}
@@ -244,53 +273,30 @@ export function SuggestionRow({ suggestion }: Readonly<SuggestionRowProps>) {
           )}
           {showModerate && (
             <>
-              <Popover opened={rejectOpened} onChange={setRejectOpened} withArrow>
-                <Popover.Target>
-                  <Button variant="outline" color="error" size="sm" onClick={() => setRejectOpened(o => !o)}>
-                    {t("translationSuggestionModal.rejectButton")}
-                  </Button>
-                </Popover.Target>
-                <Popover.Dropdown>
-                  <Stack gap={8} w={240}>
-                    <Textarea
-                      placeholder={t("translationSuggestionModal.rejectReasonPlaceholder")}
-                      value={rejectReason}
-                      onChange={event => setRejectReason(event.currentTarget.value)}
-                      minRows={2}
-                      autosize
-                    />
-                    <Group justify="flex-end" gap={8}>
-                      <Button variant="outline" size="sm" onClick={() => setRejectOpened(false)}>
-                        {t("translationSuggestionModal.cancelButton")}
-                      </Button>
-                      <Button size="sm" color="error" onClick={handleReject} isLoading={isRejecting}>
-                        {t("translationSuggestionModal.confirmRejectButton")}
-                      </Button>
-                    </Group>
-                  </Stack>
-                </Popover.Dropdown>
-              </Popover>
-
-              <Popover opened={acceptOpened} onChange={setAcceptOpened} withArrow>
-                <Popover.Target>
-                  <Button size="sm" onClick={() => setAcceptOpened(o => !o)}>
-                    {t("translationSuggestionModal.acceptButton")}
-                  </Button>
-                </Popover.Target>
-                <Popover.Dropdown>
-                  <Stack gap={8} w={220}>
-                    <Text fz="sm">{t("translationSuggestionModal.acceptConfirmText")}</Text>
-                    <Group justify="flex-end" gap={8}>
-                      <Button variant="outline" size="sm" onClick={() => setAcceptOpened(false)}>
-                        {t("translationSuggestionModal.cancelButton")}
-                      </Button>
-                      <Button size="sm" onClick={handleAccept} isLoading={isAccepting}>
-                        {t("translationSuggestionModal.confirmAcceptButton")}
-                      </Button>
-                    </Group>
-                  </Stack>
-                </Popover.Dropdown>
-              </Popover>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCorrection(correction === null ? suggestion.proposed_value : null)}
+              >
+                {correction === null
+                  ? t("translationSuggestionModal.correctButton")
+                  : t("translationSuggestionModal.discardCorrectionButton")}
+              </Button>
+              {correctionError === null && (
+                <ReviewActions
+                  item="translation"
+                  acceptLabel={
+                    correction === null
+                      ? t("translationSuggestionModal.acceptButton")
+                      : t("translationSuggestionModal.acceptCorrectedButton")
+                  }
+                  isAccepting={isAccepting}
+                  isRejecting={isRejecting}
+                  confirmAccept={t("translationSuggestionModal.acceptConfirmText")}
+                  onAccept={handleAccept}
+                  onReject={handleReject}
+                />
+              )}
             </>
           )}
         </Group>

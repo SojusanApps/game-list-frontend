@@ -1,0 +1,99 @@
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  background: black;
+}
+
+.stageButton,
+.player,
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.player {
+  border: 0;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  color: var(--color-text-600);
+  background: var(--color-background-300);
+}
+
+/* Drawn inside, because the stage and the thumbnails clip everything outside them. */
+.stageButton:focus-visible,
+.thumbnail:focus-visible {
+  outline: 3px solid var(--mantine-color-primary-filled);
+  outline-offset: -3px;
+}
+
+.playBadge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  color: white;
+  background: rgba(0, 0, 0, 0.72);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.large {
+  width: 72px;
+  height: 72px;
+}
+
+.stageButton:hover .playBadge,
+.thumbnail:hover .playBadge {
+  color: var(--mantine-color-primary-contrast);
+  background: var(--mantine-color-primary-filled);
+}
+
+.searchLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.strip {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0 0 8px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.thumbnail {
+  position: relative;
+  display: block;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.thumbnail[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--mantine-color-primary-filled);
+  border-radius: inherit;
+  pointer-events: none;
+}

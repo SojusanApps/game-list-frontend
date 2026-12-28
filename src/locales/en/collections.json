@@ -1,7 +1,6 @@
 {
   "list": {
     "loading": "Loading Collections...",
-    "ownerView": "Owner View",
     "noCollections": "No collections found",
     "noCollectionsDesc": "This user hasn't created any collections yet.",
     "createFirst": "Create your first collection",
@@ -13,7 +12,7 @@
     "filterFavorites": "My favorites",
     "filterScope": "Scope",
     "filterMyOnly": "My Collections",
-    "filterIncludeShared": "Including Shared",
+    "filterIncludeShared": "With shared",
     "filterVisibility": "Visibility",
     "anyVisibility": "Any Visibility",
     "filterMode": "Mode",
@@ -51,7 +50,6 @@
     "tierList": "Tier List"
   },
   "detail": {
-    "totalGames": "Total Games",
     "pageTitle": "Collection Details",
     "removeSuccess": "Game removed from collection",
     "removeFailed": "Failed to remove game",
@@ -68,8 +66,20 @@
       "title": "Title",
       "addedBy": "Added by",
       "actions": "Actions",
-      "remove": "Remove game",
-      "empty": "No games in this collection"
+      "empty": "No games in this collection",
+      "removeNamed": "Remove {{title}} from the collection",
+      "averageScore": "Average score",
+      "myScore": "My score",
+      "myStatus": "My status"
+    },
+    "summary_one": "{{count}} game · {{type}}",
+    "summary_other": "{{count}} games · {{type}}",
+    "sort": {
+      "order": "Collection order",
+      "myScoreDesc": "My score (High to Low)",
+      "myScoreAsc": "My score (Low to High)",
+      "releaseDateDesc": "Release date (Newest first)",
+      "releaseDateAsc": "Release date (Oldest first)"
     }
   },
   "header": {
@@ -128,10 +138,7 @@
     "errorTitle": "Error"
   },
   "descriptionModal": {
-    "rankingTitle": "Edit Note",
     "tierTitle": "Edit Description",
-    "rankingTextarea": "Why is this game in this position?",
-    "rankingPlaceholder": "Add your thoughts about this game's ranking...",
     "tierPlaceholder": "Explain your tier placement...",
     "tierWhyPrompt": "Why is this game in this tier?",
     "characters": "characters",
@@ -161,49 +168,53 @@
     "titleHighlight": "Game"
   },
   "rankingList": {
-    "title": "Ranking",
-    "gamesInList_one": "{{count}} game in this list",
-    "gamesInList_other": "{{count}} games in this list",
-    "loadingTitle": "Loading",
-    "loadingMessage": "Loading more items...",
-    "successTitle": "Success",
-    "itemsLoaded": "Items loaded",
-    "errorTitle": "Error",
-    "failedToLoad": "Failed to load items",
-    "failedToReorder": "Failed to reorder item",
-    "failedToMoveUp": "Failed to move item up",
-    "failedToMoveDown": "Failed to move item down",
-    "itemNotFound": "Item not found",
-    "cannotMoveToPosition": "Cannot move to position {{position}}. Only {{count}} items available."
+    "moved": "{{title}} is now at rank {{rank}}",
+    "noMatch": "No games in this ranking match your search",
+    "clearSearch": "Clear search",
+    "viewLabel": "Ranking view",
+    "viewNotes": "With notes",
+    "viewCompact": "Compact"
   },
   "favorite": {
     "add": "Add to favorites",
     "remove": "Remove from favorites"
   },
   "card": {
-    "game": "Game",
-    "games": "Games",
     "empty": "Empty",
     "by": "by",
-    "gameAlt": "Game {{index}}"
+    "gameAlt": "Game {{index}}",
+    "gameCount_one": "{{count}} game",
+    "gameCount_other": "{{count}} games"
   },
   "rankingRow": {
-    "viewDetails": "View details",
-    "editNote": "Edit Note",
-    "addNote": "Add Note",
-    "addNotePrompt": "+ Add a note",
+    "editNote": "Edit note",
+    "addNote": "Add note",
+    "hasNote": "Has a note",
+    "gamePage": "Game page",
     "removeGame": "Remove game",
-    "clickToEditRank": "Click to edit rank",
+    "clickToEditRank": "Click to type a new rank",
+    "newRank": "New rank of {{title}} (1–{{total}})",
+    "moveToTop": "Move to top",
     "moveUp": "Move up",
     "moveDown": "Move down",
-    "moreActions": "More actions"
+    "moveToBottom": "Move to bottom",
+    "moveToRank": "Move to rank…",
+    "actionsFor": "Actions: {{title}}"
+  },
+  "rankingNote": {
+    "label": "Note on {{title}}",
+    "addTo": "Add a note on {{title}}",
+    "placeholder": "Why is this game in this place?",
+    "hint": "Saved when you leave the field, Esc drops the changes",
+    "save": "Save",
+    "cancel": "Cancel",
+    "showAll": "Show all",
+    "collapse": "Show less"
   },
   "tierList": {
-    "totalGames": "Total Games",
-    "tierName": "{{label}} Tier",
     "itemCount_one": "{{count}} item",
     "itemCount_other": "{{count}} items",
-    "dragHint": "Drag and drop games here",
+    "dragHint": "Drop games here",
     "successTitle": "Success",
     "itemMoved": "Item moved successfully",
     "errorTitle": "Error",
@@ -218,6 +229,10 @@
     "descriptionUpdated": "Description updated",
     "failedToUpdateDescription": "Failed to update description",
     "moreActions": "More actions",
-    "viewNote": "View note"
+    "viewNote": "View note",
+    "emptyTier": "No games in this tier",
+    "unassigned": "Unassigned",
+    "allAssigned": "Every game has a tier.",
+    "moveGameToTier": "Move {{title}} to a tier"
   }
 }

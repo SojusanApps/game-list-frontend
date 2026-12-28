@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Drawer, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
+import { ActionIcon, Badge, Group, Loader, Stack, Text, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { IconExternalLink, IconFilter, IconSearch } from "@tabler/icons-react";
 import * as React from "react";
@@ -14,7 +14,7 @@ import { GameGamesListDataQuery } from "../api/game";
 import { useGetGamesInfinite } from "../hooks/gameQueries";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
 import { cleanGameFilters } from "../utils/searchFilters";
-import GameSearchFilter from "./GameSearchFilter";
+import { GameFilterDrawer } from "./GameFilterDrawer";
 
 const gamePageUrl = (game: GameSimpleList) => `/game/${game.id}/${game.slug ?? game.id}`;
 
@@ -108,7 +108,6 @@ export const GameCatalogueSearch = ({
         isFetchingNextPage={isFetchingNextPage}
         fetchNextPage={fetchNextPage}
         columnCount={columnCount}
-        rowHeight={260}
         style={{ height: gridHeight }}
         renderItem={(game: GameSimpleList) => (
           <ItemOverlay
@@ -161,6 +160,7 @@ export const GameCatalogueSearch = ({
     <Stack gap={24}>
       <Group gap={8} wrap="nowrap">
         <TextInput
+          data-autofocus
           style={{ flex: 1 }}
           placeholder={placeholder ?? t("search.placeholderGames")}
           aria-label={placeholder ?? t("search.placeholderGames")}
@@ -181,28 +181,17 @@ export const GameCatalogueSearch = ({
 
       {renderResults()}
 
-      <Drawer
+      <GameFilterDrawer
         opened={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        position="right"
-        size="md"
-        title={
-          <Text fw={700} fz="xl" c="var(--color-text-900)">
-            {t("search.filtersButton")}
-          </Text>
-        }
-        padding="xl"
-        styles={{ body: { paddingBottom: "120px" } }}
-      >
-        <GameSearchFilter
-          showIgdbId
-          initialFilters={filters}
-          onSubmitHandlerCallback={data => {
-            onFiltersChange(cleanGameFilters(data));
-            setDrawerOpen(false);
-          }}
-        />
-      </Drawer>
+        datePickerWithinPortal
+        showIgdbId
+        initialFilters={filters}
+        onSubmitHandlerCallback={data => {
+          onFiltersChange(cleanGameFilters(data));
+          setDrawerOpen(false);
+        }}
+      />
     </Stack>
   );
 };

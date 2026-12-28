@@ -11,6 +11,7 @@ import {
   buildSuggestionFilters,
   canModerate,
   canWithdraw,
+  chooseSuggestionView,
   findOwnPendingSuggestion,
   validateProposedValue,
 } from "@/features/translationSuggestions/utils/translationSuggestion";
@@ -158,5 +159,22 @@ describe("buildSuggestionFilters", () => {
       submitted_by: "7",
       page: 2,
     });
+  });
+});
+
+describe("chooseSuggestionView", () => {
+  it("compares word by word when only a detail changes", () => {
+    expect(chooseSuggestionView("Wiedzmin 3: Dziki Gon to gra akcji.", "Wiedźmin 3: Dziki Gon to gra akcji.")).toBe(
+      "diff",
+    );
+  });
+
+  it("shows the texts side by side when they have little in common", () => {
+    expect(
+      chooseSuggestionView(
+        "The Witcher 3 is an open-world action game.",
+        "Wiedźmin 3 to gra akcji w otwartym świecie.",
+      ),
+    ).toBe("side");
   });
 });

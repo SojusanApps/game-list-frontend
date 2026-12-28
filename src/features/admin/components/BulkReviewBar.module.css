@@ -1,0 +1,22 @@
+.bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-background-300);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--color-background-100);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Clears the bottom navigation bar, which is shown up to this width. */
+@media (max-width: 74.99em) {
+  .bar {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
