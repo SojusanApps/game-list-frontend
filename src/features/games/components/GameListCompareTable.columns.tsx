@@ -10,12 +10,16 @@ import {
   ColumnDef,
 } from "@tanstack/react-table";
 import type { TFunction } from "i18next";
+import * as React from "react";
 
 import { GameListCompareRow, UserDetail } from "@/client";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { TruncatedText } from "@/components/ui/TruncatedText";
+import { handlePreviewClick } from "@/utils/previewClick";
 
+import type { OpenGamePreview } from "../hooks/useGamePreviewDrawer";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
+import { entriesToPreviewGames } from "../utils/previewGames";
 import { getStatusConfig } from "../utils/statusConfig";
 import { StatusIcon } from "../utils/StatusIcon";
 import { CompareUserChip } from "./CompareUserChip";
@@ -58,13 +62,15 @@ function ScoreCell({ score }: Readonly<{ score: number | null }>) {
   return <ScoreBadge score={score} />;
 }
 
-function GameCell({ row }: Readonly<{ row: GameListCompareRow }>) {
+function GameCell({ row, onPreview }: Readonly<{ row: GameListCompareRow; onPreview: () => void }>) {
   const coverUrl = getIGDBImageURL(row.game_cover_image ?? "", IGDBImageSize.COVER_SMALL_90_128);
 
   return (
     <Box
       component={Link}
       to={`/game/${row.game_id}/${row.game_slug}`}
+      aria-haspopup="dialog"
+      onClick={(event: React.MouseEvent) => handlePreviewClick(event, onPreview)}
       style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", minWidth: 0 }}
     >
       <Box className={styles.coverWrapper}>
@@ -115,19 +121,31 @@ interface CreateGameListCompareColumnsArgs {
   t: TFunction<"games">;
   firstUserDetails: UserDetail;
   secondUserDetails: UserDetail;
+  onPreview: OpenGamePreview;
 }
 
 export function createGameListCompareColumns({
   t,
   firstUserDetails,
   secondUserDetails,
+  onPreview,
 }: CreateGameListCompareColumnsArgs): ColumnDef<GameListCompareTableFeatures, GameListCompareRow, any>[] {
   return [
     columnHelper.display({
       id: "game",
       header: t("compare.gameColumn"),
       enableSorting: false,
-      cell: ({ row }) => <GameCell row={row.original} />,
+      cell: ({ row, table }) => (
+        <GameCell
+          row={row.original}
+          onPreview={() =>
+            onPreview(
+              row.original.game_id,
+              entriesToPreviewGames(table.getRowModel().rows.map(tableRow => tableRow.original)),
+            )
+          }
+        />
+      ),
     }),
     columnHelper.display({
       id: "firstUserStatus",

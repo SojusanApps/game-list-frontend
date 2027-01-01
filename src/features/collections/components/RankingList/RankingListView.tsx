@@ -39,13 +39,20 @@ interface RankingListViewProps {
   collection: Collection;
   canEdit: boolean;
   onRemove: (itemId: number, gameTitle: string) => void;
+  /** The window for adding games shows the `preview` of the address itself while it is open. */
+  isPreviewPaused: boolean;
 }
 
 /**
  * The games of a ranking with the notes on them. Its order is the whole point, so it has a search but no sorting or
  * filters. Status and score come from the list of whoever is looking, as in normal collections.
  */
-export function RankingListView({ collection, canEdit, onRemove }: Readonly<RankingListViewProps>): React.JSX.Element {
+export function RankingListView({
+  collection,
+  canEdit,
+  onRemove,
+  isPreviewPaused,
+}: Readonly<RankingListViewProps>): React.JSX.Element {
   const { t } = useTranslation("collections");
   const { t: tGames } = useTranslation("games");
   const viewMode = useRankingViewStore(state => state.mode);
@@ -177,7 +184,9 @@ export function RankingListView({ collection, canEdit, onRemove }: Readonly<Rank
       {renderList()}
 
       <VisuallyHidden aria-live="polite">{announcement}</VisuallyHidden>
-      <GamePreviewDrawer gameId={previewId} results={games} onShowGame={showOtherPreview} onClose={closePreview} />
+      {!isPreviewPaused && (
+        <GamePreviewDrawer gameId={previewId} results={games} onShowGame={showOtherPreview} onClose={closePreview} />
+      )}
       {editingGameId !== null && <GameListModal gameId={editingGameId} opened onClose={() => setEditingGameId(null)} />}
     </Stack>
   );

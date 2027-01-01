@@ -1,20 +1,17 @@
 import { Box, Group, Stack } from "@mantine/core";
 import { useViewportSize } from "@mantine/hooks";
-import { useNavigate } from "@tanstack/react-router";
-import * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import { Game, CompanyGame } from "@/client";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import ItemOverlay from "@/components/ui/ItemOverlay";
 import { ListViewModeToggle } from "@/components/ui/ListViewModeToggle";
-import { ClientPaginatedTable } from "@/components/ui/PaginatedTable";
 import { Panel } from "@/components/ui/Panel";
-import { resolveColumnCount, VirtualGridList } from "@/components/ui/VirtualGridList";
-import { useListViewStore } from "@/lib/listViewStore";
+import { resolveColumnCount } from "@/components/ui/VirtualGridList";
 
+import { useGamePreviewDrawer } from "../hooks/useGamePreviewDrawer";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
-import { createCompanyGameColumns } from "./companyGameColumns";
+import { CompanyGamesList } from "./CompanyGamesList";
 
 // Related games are browsed, not scanned, so the covers are large enough to read titles: at most five per row.
 const RELATED_COLUMNS = 5;
@@ -30,9 +27,7 @@ interface GameDetailsRelatedTabProps {
 
 export default function GameDetailsRelatedTab({ gameDetails }: Readonly<GameDetailsRelatedTabProps>) {
   const { t } = useTranslation("games");
-  const navigate = useNavigate();
-  const renderMode = useListViewStore(state => state.mode);
-  const columns = React.useMemo(() => createCompanyGameColumns(), []);
+  const { openPreview, previewDrawer } = useGamePreviewDrawer();
   const { width: viewportWidth } = useViewportSize();
 
   // Fit the grid to its rows (up to two) so a short list isn't followed by empty space.
@@ -52,6 +47,7 @@ export default function GameDetailsRelatedTab({ gameDetails }: Readonly<GameDeta
     { title: t("related.ports"), games: gameDetails?.ports },
   ];
 
+  const parentGame = gameDetails?.parent_game;
   const firstFilled = sections.find(section => section.games && section.games.length > 0);
   const hasAnyList = firstFilled !== undefined;
 
@@ -61,34 +57,12 @@ export default function GameDetailsRelatedTab({ gameDetails }: Readonly<GameDeta
     }
     return (
       <CollapsibleSection key={title} title={title} count={games.length} defaultOpen={title === firstFilled?.title}>
-        {renderMode === "table" ? (
-          <ClientPaginatedTable
-            rows={games}
-            columns={columns}
-            getRowId={row => String(row.id)}
-            onRowClick={row =>
-              navigate({ to: "/game/$id/$slug", params: { id: String(row.id), slug: row.slug ?? "" } })
-            }
-          />
-        ) : (
-          <VirtualGridList
-            items={games}
-            hasNextPage={false}
-            isFetchingNextPage={false}
-            fetchNextPage={() => {}}
-            columnCount={RELATED_COLUMNS}
-            style={{ height: gridHeight(games.length) }}
-            renderItem={(game: CompanyGame) => (
-              <ItemOverlay
-                itemPageUrl={`/game/${game.id}/${game.slug}`}
-                itemCoverUrl={
-                  game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
-                }
-                name={game.title}
-              />
-            )}
-          />
-        )}
+        <CompanyGamesList
+          games={games}
+          gridHeight={gridHeight(games.length)}
+          columnCount={RELATED_COLUMNS}
+          onPreview={openPreview}
+        />
       </CollapsibleSection>
     );
   };
@@ -101,17 +75,18 @@ export default function GameDetailsRelatedTab({ gameDetails }: Readonly<GameDeta
         </Group>
       )}
 
-      {gameDetails?.parent_game && (
+      {parentGame && (
         <CollapsibleSection title={t("related.parentGame")} defaultOpen={true}>
           <Box maw={200}>
             <ItemOverlay
-              itemPageUrl={`/game/${gameDetails.parent_game.id}/${gameDetails.parent_game.slug}`}
+              itemPageUrl={`/game/${parentGame.id}/${parentGame.slug}`}
+              onPreview={() => openPreview(parentGame.id, [])}
               itemCoverUrl={
-                gameDetails.parent_game.cover_image_id
-                  ? getIGDBImageURL(gameDetails.parent_game.cover_image_id, IGDBImageSize.COVER_BIG_264_374)
+                parentGame.cover_image_id
+                  ? getIGDBImageURL(parentGame.cover_image_id, IGDBImageSize.COVER_BIG_264_374)
                   : null
               }
-              name={gameDetails.parent_game.title}
+              name={parentGame.title}
             />
           </Box>
         </CollapsibleSection>
@@ -119,7 +94,7 @@ export default function GameDetailsRelatedTab({ gameDetails }: Readonly<GameDeta
 
       {sections.map(section => renderSection(section))}
 
-      {!gameDetails?.parent_game && !hasAnyList && (
+      {!parentGame && !hasAnyList && (
         <Panel
           p={"32px"}
           style={{
@@ -131,6 +106,7 @@ export default function GameDetailsRelatedTab({ gameDetails }: Readonly<GameDeta
           {t("related.noRelatedGames")}
         </Panel>
       )}
+      {previewDrawer}
     </Stack>
   );
 }

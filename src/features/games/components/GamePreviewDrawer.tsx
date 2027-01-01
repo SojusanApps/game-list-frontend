@@ -6,7 +6,7 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 
-import { Game, GameSimpleList } from "@/client";
+import { Game } from "@/client";
 import { Button } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useCurrentUserId } from "@/features/auth";
@@ -16,6 +16,7 @@ import { hasScore } from "@/utils/ratingUtils";
 
 import { useGetGameListByFilters, useGetGameReviewsList, useGetGamesDetails } from "../hooks/gameQueries";
 import { getGameTypeBadge } from "../utils/gameType";
+import type { PreviewGame } from "../utils/previewGames";
 import { ExternalLinksSection } from "./ExternalLinksSection";
 import { GameFollowButton } from "./GameFollowButton";
 import { GamePreviewMedia } from "./GamePreviewMedia";
@@ -145,9 +146,11 @@ interface GamePreviewDrawerProps {
   /** The previewed game; the drawer is closed without one. */
   gameId?: number;
   /** The results the user can step through with "previous" and "next". */
-  results: readonly Pick<GameSimpleList, "id" | "title" | "release_date" | "game_type">[];
+  results: readonly PreviewGame[];
   onShowGame: (gameId: number) => void;
   onClose: () => void;
+  /** A button for what the surrounding list is used for, e.g. adding games to a collection. */
+  renderAction?: (game: PreviewGame) => React.ReactNode;
 }
 
 /**
@@ -159,6 +162,7 @@ export function GamePreviewDrawer({
   results,
   onShowGame,
   onClose,
+  renderAction,
 }: Readonly<GamePreviewDrawerProps>): React.JSX.Element {
   const { t } = useTranslation("games");
   const userId = useCurrentUserId();
@@ -285,6 +289,7 @@ export function GamePreviewDrawer({
                   <MyStatusButton gameId={game.id} gameTitle={game.title} userId={userId} entry={entry} />
                 )}
               </div>
+              {renderAction?.({ id: game.id, title: game.title })}
               {!isReleased && <GameFollowButton gameId={game.id} userId={userId} />}
               <Button
                 component={Link}

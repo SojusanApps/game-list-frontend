@@ -13,6 +13,7 @@ import { useGetUserDetails } from "@/features/users/hooks/userQueries";
 
 import { CatalogueCarousels } from "../components/home/CatalogueCarousels";
 import { MemberSections } from "../components/home/MemberSections";
+import { useGamePreviewDrawer } from "../hooks/useGamePreviewDrawer";
 
 export default function HomePage(): React.JSX.Element {
   const { t } = useTranslation("games");
@@ -20,6 +21,7 @@ export default function HomePage(): React.JSX.Element {
   const navigate = useNavigate();
   const { data: currentUser } = useCurrentUser();
   const { data: userDetails } = useGetUserDetails(currentUser?.id);
+  const { openPreview, previewDrawer } = useGamePreviewDrawer();
   const hasEmptyList = userDetails?.game_list_statistics.total === 0;
 
   const renderHeader = () => {
@@ -83,9 +85,16 @@ export default function HomePage(): React.JSX.Element {
       />
       <Stack gap={64}>
         {renderHeader()}
-        {currentUser && <MemberSections userId={currentUser.id} slug={currentUser.slug || String(currentUser.id)} />}
-        <CatalogueCarousels />
+        {currentUser && (
+          <MemberSections
+            userId={currentUser.id}
+            slug={currentUser.slug || String(currentUser.id)}
+            onPreview={openPreview}
+          />
+        )}
+        <CatalogueCarousels onPreview={openPreview} />
       </Stack>
+      {previewDrawer}
     </PageShell>
   );
 }

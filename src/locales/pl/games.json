@@ -262,7 +262,7 @@
   "home": {
     "title": "Śledź, oceniaj i odkrywaj gry",
     "heading": "Śledź, oceniaj i odkrywaj gry",
-    "intro": "Sojusan GameList pomaga śledzić gry, w które grasz, oceniać je i recenzować, tworzyć kolekcje i porównywać listy ze znajomymi.",
+    "intro": "Sojusan GameList pomaga śledzić gry, w które grasz, oceniać je i recenzować, tworzyć kolekcje i porównywać listy z innymi graczami.",
     "metaDescription": "Śledź postępy w grach, oceniaj i recenzuj tytuły, twórz kolekcje i odkrywaj nowe gry w Sojusan GameList.",
     "highestRated": "Najwyżej oceniane gry",
     "mostPopular": "Najpopularniejsze gry",
@@ -466,7 +466,8 @@
     },
     "quick": {
       "changeStatus": "Zmień status",
-      "editDetails": "Edytuj szczegóły"
+      "editDetails": "Edytuj szczegóły",
+      "editDetailsFor": "Edytuj szczegóły gry {{title}}"
     },
     "random": {
       "title": "Twoja następna gra",

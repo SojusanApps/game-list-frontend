@@ -258,7 +258,7 @@
   "home": {
     "title": "Track, rate and discover games",
     "heading": "Track, rate and discover games",
-    "intro": "Sojusan GameList helps you keep track of the games you play, rate and review them, build collections and compare lists with friends.",
+    "intro": "Sojusan GameList helps you keep track of the games you play, rate and review them, build collections and compare lists with other players.",
     "metaDescription": "Track your gaming progress, rate and review games, build collections and discover new titles with Sojusan GameList.",
     "highestRated": "Highest Rated Games",
     "mostPopular": "Most Popular Games",
@@ -434,7 +434,8 @@
     },
     "quick": {
       "changeStatus": "Change status",
-      "editDetails": "Edit details"
+      "editDetails": "Edit details",
+      "editDetailsFor": "Edit details of {{title}}"
     },
     "random": {
       "title": "Your next game",

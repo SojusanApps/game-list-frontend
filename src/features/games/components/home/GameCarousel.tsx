@@ -12,8 +12,8 @@ interface GameCarouselProps<T> {
   items: readonly T[] | undefined;
   isLoading: boolean;
   getKey: (item: T) => number;
-  /** Renders one card; it should fill the slide's width. */
-  renderItem: (item: T) => React.ReactNode;
+  /** Renders one card; it should fill the slide's width. `shown` are all the items of the row. */
+  renderItem: (item: T, shown: readonly T[]) => React.ReactNode;
 }
 
 /** One row of game cards on the home page, with skeletons while it loads. */
@@ -54,7 +54,7 @@ export function GameCarousel<T>({
     >
       {slides.map(item => (
         <Carousel.Slide key={getKey(item)} className={styles.slide}>
-          {renderItem(item)}
+          {renderItem(item, slides)}
         </Carousel.Slide>
       ))}
     </Carousel>

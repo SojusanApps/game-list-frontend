@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { ReleaseCalendarPage } from "@/features/games";
+import { gamePreviewSearchShape } from "@/features/games/utils/previewGames";
 import { lenientSearch } from "@/lib/searchSchema";
 
 // View, week/month span and the viewed date are part of the URL, so Back and shared links restore them.
@@ -14,6 +15,7 @@ const searchSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  ...gamePreviewSearchShape,
 });
 
 export const Route = createFileRoute("/release-calendar")({

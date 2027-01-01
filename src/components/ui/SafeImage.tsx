@@ -1,6 +1,8 @@
 import { Box, Skeleton } from "@mantine/core";
 import React, { useState, useEffect, useRef } from "react";
 
+import { canRetryImage, getImageAttemptUrl, IMAGE_RETRY_DELAYS_MS, markImageLoaded } from "@/utils/imageLoading";
+
 import { ImageFallback } from "./ImageFallback";
 
 interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
@@ -23,6 +25,8 @@ export function SafeImage({
 }: Readonly<SafeImageProps>) {
   const [isLoading, setIsLoading] = useState(!!src);
   const [isError, setIsError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [isRetryDue, setIsRetryDue] = useState(false);
   const [prevSrc, setPrevSrc] = useState(src);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -30,21 +34,39 @@ export function SafeImage({
     setPrevSrc(src);
     setIsLoading(!!src);
     setIsError(false);
+    setAttempt(0);
+    setIsRetryDue(false);
   }
 
   useEffect(() => {
     const img = imgRef.current;
-    if (src && img?.complete) {
-      // Check if image is already cached
+    if (src && img?.complete && img.naturalWidth > 0) {
+      // Already cached; a broken image is "complete" too, but has no width
       setIsLoading(false);
     }
   }, [src]);
 
+  useEffect(() => {
+    if (!isRetryDue) return;
+    const timeout = setTimeout(() => {
+      setIsRetryDue(false);
+      setAttempt(attempt + 1);
+    }, IMAGE_RETRY_DELAYS_MS[attempt]);
+    return () => clearTimeout(timeout);
+  }, [isRetryDue, attempt]);
+
   const handleLoad = () => {
     setIsLoading(false);
+    setIsRetryDue(false);
+    if (src) markImageLoaded(src, attempt);
   };
 
   const handleError = () => {
+    if (src && canRetryImage(src, attempt)) {
+      setIsLoading(true);
+      setIsRetryDue(true);
+      return;
+    }
     setIsLoading(false);
     setIsError(true);
   };
@@ -63,7 +85,7 @@ export function SafeImage({
       ) : (
         <img
           ref={imgRef}
-          src={src}
+          src={getImageAttemptUrl(src, attempt)}
           alt={alt}
           style={{
             display: "block",

@@ -120,8 +120,13 @@
     flex-basis: 100%;
   }
 
+  .footer > :global(.mantine-Button-root) {
+    padding-inline: 12px;
+  }
+
+  /* Wraps to a row of its own rather than being cut off, when there are more buttons than fit. */
   .pageLink {
-    flex: 1;
+    flex: 1 0 auto;
   }
 
   .fact {

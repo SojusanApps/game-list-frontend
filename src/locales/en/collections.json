@@ -154,11 +154,12 @@
     "gameLabel": "Game: {{name}}"
   },
   "addGame": {
-    "searching": "Searching our library...",
-    "noResults": "No games found matching \"{{search}}\"",
     "addButton": "Add",
     "addedButton": "Added",
-    "typeToSearch": "Type to search for games",
+    "addNamed": "Add {{title}} to the collection",
+    "addedNamed": "Added: {{title}} is in the collection",
+    "addToCollection": "Add to collection",
+    "inCollection": "In the collection",
     "successTitle": "Success",
     "successMessage": "Added {{title}} to collection",
     "errorTitle": "Error",
