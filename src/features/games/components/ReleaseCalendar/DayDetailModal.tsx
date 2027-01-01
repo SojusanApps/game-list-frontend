@@ -1,6 +1,5 @@
 import { Loader, Center, Text, Group, Box } from "@mantine/core";
 import { keepPreviousData } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,9 +13,12 @@ import { useResettableState } from "@/hooks/useResettableState";
 import { useListViewStore } from "@/lib/listViewStore";
 import { formatDisplayDate } from "@/utils/dateUtils";
 
+import { GamePreviewDrawer } from "../../components/GamePreviewDrawer";
 import { createGameColumns } from "../../components/gameSearchColumns";
 import { useGetGamesInfinite, useGetGamesList } from "../../hooks/gameQueries";
+import { useGamePreview } from "../../hooks/useGamePreview";
 import IGDBImageSize, { getIGDBImageURL } from "../../utils/IGDBIntegration";
+import { MODAL_UNDER_PREVIEW_Z_INDEX } from "../../utils/previewGames";
 
 interface DayDetailModalProps {
   opened: boolean;
@@ -26,6 +28,8 @@ interface DayDetailModalProps {
   onlyMine: boolean;
 }
 
+const NO_GAMES: GameSimpleList[] = [];
+
 export default function DayDetailModal({
   opened,
   onClose,
@@ -33,7 +37,6 @@ export default function DayDetailModal({
   onlyMine,
 }: Readonly<DayDetailModalProps>): React.JSX.Element {
   const { t } = useTranslation("games");
-  const navigate = useNavigate();
   const renderMode = useListViewStore(state => state.mode);
   const [page, setPage] = useResettableState(1, [dateStr, opened]);
 
@@ -59,7 +62,14 @@ export default function DayDetailModal({
   );
 
   const games = React.useMemo(() => data?.pages.flatMap(resultPage => resultPage.results) ?? [], [data]);
-  const gameColumns = React.useMemo(() => createGameColumns(t), [t]);
+  const shownGames = renderMode === "table" ? (tableQuery.data?.results ?? NO_GAMES) : games;
+  const { previewId, openPreview, showOtherPreview, closePreview } = useGamePreview({
+    games: shownGames,
+    hasNextPage: renderMode === "infinite" && hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  });
+  const gameColumns = React.useMemo(() => createGameColumns(t, game => openPreview(game.id)), [t, openPreview]);
 
   const renderContent = () => {
     if (renderMode === "table") {
@@ -79,9 +89,7 @@ export default function DayDetailModal({
             isLoading={tableQuery.isLoading}
             isFetching={tableQuery.isFetching}
             emptyLabel={t("calendar.dayNoReleases")}
-            onRowClick={row =>
-              navigate({ to: "/game/$id/$slug", params: { id: String(row.id), slug: row.slug ?? "" } })
-            }
+            onRowClick={row => openPreview(row.id)}
           />
         </Box>
       );
@@ -122,6 +130,7 @@ export default function DayDetailModal({
           <ItemOverlay
             key={game.id}
             itemPageUrl={`/game/${game.id}/${game.slug}`}
+            onPreview={() => openPreview(game.id)}
             itemCoverUrl={
               game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
             }
@@ -136,25 +145,30 @@ export default function DayDetailModal({
   };
 
   return (
-    <AppModal
-      opened={opened}
-      onClose={onClose}
-      title={
-        <>
-          {t("calendar.releasesFor")}{" "}
-          <Text span inherit c="var(--color-link)">
-            {formatDisplayDate(dateStr)}
-          </Text>
-        </>
-      }
-      size="1200px"
-      centered
-      bodyPadding={0}
-    >
-      <Group justify="flex-end" px={16} pt={16}>
-        <ListViewModeToggle />
-      </Group>
-      {renderContent()}
-    </AppModal>
+    <>
+      <AppModal
+        opened={opened}
+        zIndex={MODAL_UNDER_PREVIEW_Z_INDEX}
+        closeOnEscape={previewId === undefined}
+        onClose={onClose}
+        title={
+          <>
+            {t("calendar.releasesFor")}{" "}
+            <Text span inherit c="var(--color-link)">
+              {formatDisplayDate(dateStr)}
+            </Text>
+          </>
+        }
+        size="1200px"
+        centered
+        bodyPadding={0}
+      >
+        <Group justify="flex-end" px={16} pt={16}>
+          <ListViewModeToggle />
+        </Group>
+        {renderContent()}
+      </AppModal>
+      <GamePreviewDrawer gameId={previewId} results={shownGames} onShowGame={showOtherPreview} onClose={closePreview} />
+    </>
   );
 }

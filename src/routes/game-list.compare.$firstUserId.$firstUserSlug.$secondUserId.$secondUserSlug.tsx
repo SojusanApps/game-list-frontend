@@ -1,14 +1,18 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { z } from "zod";
 
 import { GameListComparePage } from "@/features/games";
 import { getGameListCompare } from "@/features/games/api/game";
+import { gamePreviewSearchShape } from "@/features/games/utils/previewGames";
 import { getUserDetails } from "@/features/users/api/user";
 import { waitForSession } from "@/lib/keycloak";
 import { gameListKeys, userKeys } from "@/lib/queryKeys";
+import { lenientSearch } from "@/lib/searchSchema";
 import { slugSchema, idSchema } from "@/lib/validation";
 import { rethrowAsNotFound } from "@/utils/routeUtils";
 
 export const Route = createFileRoute("/game-list/compare/$firstUserId/$firstUserSlug/$secondUserId/$secondUserSlug")({
+  validateSearch: lenientSearch(z.object(gamePreviewSearchShape)),
   beforeLoad: ({ params }) => {
     const parsedFirstUserId = idSchema.safeParse(params.firstUserId);
     const parsedFirstUserSlug = slugSchema.safeParse(params.firstUserSlug);

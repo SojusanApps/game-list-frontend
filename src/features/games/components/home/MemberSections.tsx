@@ -13,11 +13,14 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useGetUserDetails } from "@/features/users/hooks/userQueries";
 import { formatDate, timeAgo } from "@/utils/dateUtils";
+import { handlePreviewClick } from "@/utils/previewClick";
 import { hasScore } from "@/utils/ratingUtils";
 
 import { useGetGameListsList, useGetGamesList, usePartialUpdateGameList } from "../../hooks/gameQueries";
 import { useRandomPtpGame } from "../../hooks/useGameListQueries";
+import type { OpenGamePreview } from "../../hooks/useGamePreviewDrawer";
 import IGDBImageSize, { getIGDBImageURL } from "../../utils/IGDBIntegration";
+import { entriesToPreviewGames } from "../../utils/previewGames";
 import { CardStatusControl } from "../CardStatusControl";
 import { ScoreBadge } from "../ScoreBadge";
 import { StatusChip } from "../StatusChip";
@@ -27,10 +30,18 @@ import styles from "./MemberSections.module.css";
 
 const ACTIVITY_COUNT = 6;
 
+interface SectionProps {
+  onPreview: OpenGamePreview;
+}
+
 const entryCoverUrl = (entry: GameList) =>
   entry.game_cover_image ? getIGDBImageURL(entry.game_cover_image, IGDBImageSize.COVER_BIG_264_374) : undefined;
 
-function PlayingNow({ userId, slug }: Readonly<{ userId: number; slug: string }>): React.JSX.Element | null {
+function PlayingNow({
+  userId,
+  slug,
+  onPreview,
+}: Readonly<SectionProps & { userId: number; slug: string }>): React.JSX.Element | null {
   const { t } = useTranslation("games");
   const { data, isLoading } = useGetGameListsList({
     user: String(userId),
@@ -55,11 +66,12 @@ function PlayingNow({ userId, slug }: Readonly<{ userId: number; slug: string }>
         items={data?.results}
         isLoading={isLoading}
         getKey={entry => entry.id}
-        renderItem={entry => (
+        renderItem={(entry, shown) => (
           <ItemOverlay
             style={{ width: "100%" }}
             name={entry.title}
             itemPageUrl={`/game/${entry.game_id}/${entry.game_slug}`}
+            onPreview={() => onPreview(entry.game_id, entriesToPreviewGames(shown))}
             itemCoverUrl={entryCoverUrl(entry)}
             rating={entry.score}
             actionSlot={<CardStatusControl gameId={entry.game_id} title={entry.title} entry={entry} />}
@@ -70,7 +82,7 @@ function PlayingNow({ userId, slug }: Readonly<{ userId: number; slug: string }>
   );
 }
 
-function TrackedReleases(): React.JSX.Element | null {
+function TrackedReleases({ onPreview }: Readonly<SectionProps>): React.JSX.Element | null {
   const { t } = useTranslation("games");
   // Computed once so the query key stays stable while the page is open.
   const [today] = React.useState(() => formatDate(new Date()) ?? undefined);
@@ -90,11 +102,12 @@ function TrackedReleases(): React.JSX.Element | null {
         items={data.results}
         isLoading={false}
         getKey={game => game.id}
-        renderItem={game => (
+        renderItem={(game, shown) => (
           <ItemOverlay
             style={{ width: "100%" }}
             name={game.title}
             itemPageUrl={`/game/${game.id}/${game.slug}`}
+            onPreview={() => onPreview(game.id, shown)}
             itemCoverUrl={
               game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
             }
@@ -108,7 +121,7 @@ function TrackedReleases(): React.JSX.Element | null {
   );
 }
 
-function WhatsNext({ userId }: Readonly<{ userId: number }>): React.JSX.Element | null {
+function WhatsNext({ userId, onPreview }: Readonly<SectionProps & { userId: number }>): React.JSX.Element | null {
   const { t } = useTranslation("games");
   const { data: entry, isFetching, isError, refetch } = useRandomPtpGame(userId);
   const { mutate: updateEntry } = usePartialUpdateGameList();
@@ -117,17 +130,22 @@ function WhatsNext({ userId }: Readonly<{ userId: number }>): React.JSX.Element 
   if (!entry || isError) {
     return null;
   }
-  const page = { to: "/game/$id/$slug", params: { id: String(entry.game_id), slug: entry.game_slug } } as const;
+  const linkProps = {
+    to: "/game/$id/$slug",
+    params: { id: String(entry.game_id), slug: entry.game_slug },
+    "aria-haspopup": "dialog",
+    onClick: (event: React.MouseEvent) => handlePreviewClick(event, () => onPreview(entry.game_id, [])),
+  } as const;
   return (
     <Box component="section">
       <SectionHeader title={t("home.whatsNext")} subtitle={t("home.whatsNextSub")} />
       <Panel className={styles.nextGame}>
-        <Link {...page} className={styles.nextCover} tabIndex={-1} aria-hidden>
+        <Link {...linkProps} className={styles.nextCover} tabIndex={-1} aria-hidden>
           <SafeImage src={entryCoverUrl(entry)} alt="" style={{ width: "100%", aspectRatio: "264/374" }} />
         </Link>
         <Stack gap={16} style={{ minWidth: 0 }}>
           <Title order={3} fz={20}>
-            <Link {...page} className={styles.link}>
+            <Link {...linkProps} className={styles.link}>
               {entry.title}
             </Link>
           </Title>
@@ -161,7 +179,10 @@ function WhatsNext({ userId }: Readonly<{ userId: number }>): React.JSX.Element 
   );
 }
 
-function FriendActivityItem({ entry }: Readonly<{ entry: GameList }>): React.JSX.Element {
+function FriendActivityItem({
+  entry,
+  onPreview,
+}: Readonly<{ entry: GameList; onPreview: (gameId: number) => void }>): React.JSX.Element {
   // Entries carry only the owner's id; the details are cached and shared with their profile page.
   const { data: friend } = useGetUserDetails(entry.user);
   return (
@@ -191,6 +212,8 @@ function FriendActivityItem({ entry }: Readonly<{ entry: GameList }>): React.JSX
           to="/game/$id/$slug"
           params={{ id: String(entry.game_id), slug: entry.game_slug }}
           className={styles.link}
+          aria-haspopup="dialog"
+          onClick={event => handlePreviewClick(event, () => onPreview(entry.game_id))}
         >
           <Text component="span" fz="sm" fw={700} lineClamp={1}>
             {entry.title}
@@ -205,19 +228,24 @@ function FriendActivityItem({ entry }: Readonly<{ entry: GameList }>): React.JSX
   );
 }
 
-function FriendsActivity(): React.JSX.Element | null {
+function FriendsActivity({ onPreview }: Readonly<SectionProps>): React.JSX.Element | null {
   const { t } = useTranslation("games");
   const { data } = useGetGameListsList({ friends: true, ordering: "-last_modified_at" });
 
   if (!data?.results.length) {
     return null;
   }
+  const entries = data.results.slice(0, ACTIVITY_COUNT);
   return (
     <Box component="section">
       <SectionHeader title={t("home.friendsActivity")} />
       <ul className={styles.activityList}>
-        {data.results.slice(0, ACTIVITY_COUNT).map(entry => (
-          <FriendActivityItem key={entry.id} entry={entry} />
+        {entries.map(entry => (
+          <FriendActivityItem
+            key={entry.id}
+            entry={entry}
+            onPreview={gameId => onPreview(gameId, entriesToPreviewGames(entries))}
+          />
         ))}
       </ul>
     </Box>
@@ -225,13 +253,17 @@ function FriendsActivity(): React.JSX.Element | null {
 }
 
 /** What a signed-in user comes back for: their current games, releases they wait for, a next pick and friends' news. */
-export function MemberSections({ userId, slug }: Readonly<{ userId: number; slug: string }>): React.JSX.Element {
+export function MemberSections({
+  userId,
+  slug,
+  onPreview,
+}: Readonly<SectionProps & { userId: number; slug: string }>): React.JSX.Element {
   return (
     <>
-      <PlayingNow userId={userId} slug={slug} />
-      <TrackedReleases />
-      <WhatsNext userId={userId} />
-      <FriendsActivity />
+      <PlayingNow userId={userId} slug={slug} onPreview={onPreview} />
+      <TrackedReleases onPreview={onPreview} />
+      <WhatsNext userId={userId} onPreview={onPreview} />
+      <FriendsActivity onPreview={onPreview} />
     </>
   );
 }

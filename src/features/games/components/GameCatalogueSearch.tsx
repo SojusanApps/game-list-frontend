@@ -24,7 +24,11 @@ interface GameCatalogueSearchProps {
   filters: Record<string, unknown>;
   onFiltersChange: (filters: Record<string, unknown>) => void;
   /** Called with the game the user clicked. */
-  onSelect: (game: GameSimpleList) => void;
+  onSelect?: (game: GameSimpleList) => void;
+  /** Replaces the cards to pick from; `results` are all the games found and loaded so far. */
+  renderGame?: (game: GameSimpleList, results: GameSimpleList[]) => React.ReactNode;
+  /** Lets a surrounding dialog ignore Escape while the filters are open on top of it. */
+  onFiltersToggle?: (isOpen: boolean) => void;
   /** Marks games that are already on the user's list with a badge. */
   isListed?: (game: GameSimpleList) => boolean;
   /** Disables the controls and shows `idleMessage` instead of results. */
@@ -46,6 +50,8 @@ export const GameCatalogueSearch = ({
   filters,
   onFiltersChange,
   onSelect,
+  renderGame,
+  onFiltersToggle,
   isListed,
   disabled = false,
   idleMessage,
@@ -55,6 +61,10 @@ export const GameCatalogueSearch = ({
 }: GameCatalogueSearchProps) => {
   const { t } = useTranslation("games");
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const toggleDrawer = (isOpen: boolean) => {
+    setDrawerOpen(isOpen);
+    onFiltersToggle?.(isOpen);
+  };
   const [debouncedSearch] = useDebouncedValue(search.trim(), 300);
 
   const filterCount = Object.keys(filters).length;
@@ -71,6 +81,43 @@ export const GameCatalogueSearch = ({
     { enabled: canSearch },
   );
   const searchResults = React.useMemo(() => searchData?.pages.flatMap(page => page.results) ?? [], [searchData]);
+
+  const renderPickCard = (game: GameSimpleList) => (
+    <ItemOverlay
+      key={game.id}
+      name={game.title}
+      itemCoverUrl={game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null}
+      gameType={game.game_type}
+      releaseDate={game.release_date}
+      rating={game.average_score}
+      onClick={() => onSelect?.(game)}
+      newTabUrl={gamePageUrl(game)}
+      revealedActionSlot={
+        <ActionIcon
+          component="a"
+          href={gamePageUrl(game)}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="filled"
+          color="dark"
+          size="sm"
+          aria-label={t("search.openGameInNewTab", { title: game.title })}
+          title={t("search.openGameInNewTab", { title: game.title })}
+          // Sits below the score tab, which fills the top-left corner of scored cards.
+          style={{ position: "absolute", top: hasScore(game.average_score) ? 40 : 8, left: 8 }}
+        >
+          <IconExternalLink size={14} stroke={1.5} />
+        </ActionIcon>
+      }
+      actionSlot={
+        isListed?.(game) ? (
+          <Badge variant="light" color="gray" size="sm" style={{ position: "absolute", top: 8, right: 8, zIndex: 20 }}>
+            {t("import.alreadyInList")}
+          </Badge>
+        ) : undefined
+      }
+    />
+  );
 
   const renderResults = () => {
     if (disabled) {
@@ -109,49 +156,7 @@ export const GameCatalogueSearch = ({
         fetchNextPage={fetchNextPage}
         columnCount={columnCount}
         style={{ height: gridHeight }}
-        renderItem={(game: GameSimpleList) => (
-          <ItemOverlay
-            key={game.id}
-            name={game.title}
-            itemCoverUrl={
-              game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
-            }
-            gameType={game.game_type}
-            releaseDate={game.release_date}
-            rating={game.average_score}
-            onClick={() => onSelect(game)}
-            newTabUrl={gamePageUrl(game)}
-            revealedActionSlot={
-              <ActionIcon
-                component="a"
-                href={gamePageUrl(game)}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="filled"
-                color="dark"
-                size="sm"
-                aria-label={t("search.openGameInNewTab", { title: game.title })}
-                title={t("search.openGameInNewTab", { title: game.title })}
-                // Sits below the score tab, which fills the top-left corner of scored cards.
-                style={{ position: "absolute", top: hasScore(game.average_score) ? 40 : 8, left: 8 }}
-              >
-                <IconExternalLink size={14} stroke={1.5} />
-              </ActionIcon>
-            }
-            actionSlot={
-              isListed?.(game) ? (
-                <Badge
-                  variant="light"
-                  color="gray"
-                  size="sm"
-                  style={{ position: "absolute", top: 8, right: 8, zIndex: 20 }}
-                >
-                  {t("import.alreadyInList")}
-                </Badge>
-              ) : undefined
-            }
-          />
-        )}
+        renderItem={game => (renderGame ? renderGame(game, searchResults) : renderPickCard(game))}
       />
     );
   };
@@ -173,7 +178,7 @@ export const GameCatalogueSearch = ({
           variant="outline"
           leftSection={<IconFilter size={16} />}
           disabled={disabled}
-          onClick={() => setDrawerOpen(true)}
+          onClick={() => toggleDrawer(true)}
         >
           {filterCount > 0 ? `${t("search.filtersButton")} (${filterCount})` : t("search.filtersButton")}
         </Button>
@@ -183,13 +188,13 @@ export const GameCatalogueSearch = ({
 
       <GameFilterDrawer
         opened={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={() => toggleDrawer(false)}
         datePickerWithinPortal
         showIgdbId
         initialFilters={filters}
         onSubmitHandlerCallback={data => {
           onFiltersChange(cleanGameFilters(data));
-          setDrawerOpen(false);
+          toggleDrawer(false);
         }}
       />
     </Stack>

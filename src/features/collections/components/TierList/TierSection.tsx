@@ -5,6 +5,7 @@ import * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CollectionItem } from "@/client";
+import type { OpenGamePreview } from "@/features/games/hooks/useGamePreviewDrawer";
 import { useMyGameListEntries } from "@/features/games/hooks/useMyGameListEntries";
 import { useLoadMoreRef } from "@/hooks/useLoadMoreRef";
 
@@ -32,6 +33,7 @@ interface TierSectionProps {
   onDescriptionChange: (itemId: number, newDescription: string) => void;
   /** Opens the viewer's own list entry for a game. */
   onEditEntry: (gameId: number) => void;
+  onPreview: OpenGamePreview;
 }
 
 /** One tier with its games, or the tray with the games that have no tier yet. */
@@ -44,6 +46,7 @@ export const TierSection = React.memo(function TierSectionInner({
   onReorder,
   onDescriptionChange,
   onEditEntry,
+  onPreview,
 }: Readonly<TierSectionProps>) {
   const { t } = useTranslation("collections");
   const cardsRef = React.useRef<HTMLDivElement>(null);
@@ -55,7 +58,8 @@ export const TierSection = React.memo(function TierSectionInner({
   );
 
   const items = React.useMemo(() => data?.pages.flatMap(page => page.results) || [], [data]);
-  const myEntries = useMyGameListEntries(React.useMemo(() => items.map(item => item.game.id), [items]));
+  const games = React.useMemo(() => items.map(item => item.game), [items]);
+  const myEntries = useMyGameListEntries(React.useMemo(() => games.map(game => game.id), [games]));
   const totalCount = data?.pages[0]?.count ?? 0;
 
   const loadMoreRef = useLoadMoreRef(fetchNextPage, hasNextPage && !isFetchingNextPage);
@@ -95,6 +99,7 @@ export const TierSection = React.memo(function TierSectionInner({
           onMoveToTier={targetTierId => onItemMove(String(item.id), tier.id, targetTierId)}
           myEntry={myEntries.get(item.game.id)}
           onEditEntry={onEditEntry}
+          onPreview={() => onPreview(item.game.id, games)}
         />
       </Box>
     );

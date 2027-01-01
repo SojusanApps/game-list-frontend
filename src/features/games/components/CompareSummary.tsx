@@ -6,9 +6,12 @@ import type { GameListCompareRow, UserDetail } from "@/client";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { StatCard } from "@/components/ui/StatCard";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { handlePreviewClick } from "@/utils/previewClick";
 
+import type { OpenGamePreview } from "../hooks/useGamePreviewDrawer";
 import { summarizeCompare } from "../utils/gameListCompare";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
+import { entriesToPreviewGames } from "../utils/previewGames";
 import { ScoreBadge } from "./ScoreBadge";
 
 import styles from "./CompareSummary.module.css";
@@ -17,10 +20,16 @@ interface CompareSummaryProps {
   commonRows: GameListCompareRow[];
   firstUserDetails: UserDetail;
   secondUserDetails: UserDetail;
+  onPreview: OpenGamePreview;
 }
 
 /** The answer to "how similar are we?" above the comparison tables. */
-export function CompareSummary({ commonRows, firstUserDetails, secondUserDetails }: Readonly<CompareSummaryProps>) {
+export function CompareSummary({
+  commonRows,
+  firstUserDetails,
+  secondUserDetails,
+  onPreview,
+}: Readonly<CompareSummaryProps>) {
   const { t } = useTranslation("games");
   const { commonCount, bothScoredCount, agreement, biggestDifferences } = summarizeCompare(commonRows);
 
@@ -62,6 +71,10 @@ export function CompareSummary({ commonRows, firstUserDetails, secondUserDetails
               to="/game/$id/$slug"
               params={{ id: String(row.game_id), slug: row.game_slug }}
               className={styles.title}
+              aria-haspopup="dialog"
+              onClick={event =>
+                handlePreviewClick(event, () => onPreview(row.game_id, entriesToPreviewGames(biggestDifferences)))
+              }
             >
               {row.title}
             </Link>

@@ -10,6 +10,8 @@ import { PageShell } from "@/components/ui/PageShell";
 import { Panel } from "@/components/ui/Panel";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useCurrentUserId } from "@/features/auth";
+import { useGamePreviewDrawer } from "@/features/games/hooks/useGamePreviewDrawer";
+import { entriesToPreviewGames } from "@/features/games/utils/previewGames";
 import { ReportButton } from "@/features/moderation/components/ReportButton";
 import { WarnAndRemoveButton } from "@/features/moderation/components/WarnAndRemoveButton";
 
@@ -31,6 +33,7 @@ export default function UserProfilePage(): React.JSX.Element {
   const currentUserId = useCurrentUserId();
   const { data: currentUserDetails } = useGetUserDetails(currentUserId ?? undefined);
   const { t } = useTranslation("users");
+  const { openPreview, previewDrawer } = useGamePreviewDrawer();
 
   const pageTitle = isUserDetailsLoading
     ? t("profile.loading")
@@ -38,22 +41,24 @@ export default function UserProfilePage(): React.JSX.Element {
 
   const isOwnProfile = Number(currentUserId) === Number(validUserId);
 
-  const compareLink = currentUserId && (
-    <Link
-      to="/game-list/compare/$firstUserId/$firstUserSlug/$secondUserId/$secondUserSlug"
-      params={{
-        firstUserId: String(currentUserId),
-        firstUserSlug: currentUserDetails?.slug ?? "",
-        secondUserId: id,
-        secondUserSlug: slug,
-      }}
-      style={{ width: "100%", textDecoration: "none" }}
-    >
-      <Button component="span" fullWidth>
-        {t("profile.compareButton")}
-      </Button>
-    </Link>
-  );
+  // Waits for the viewer's details, because their slug is a part of the address.
+  const renderCompareLink = (isMain: boolean) =>
+    currentUserDetails && (
+      <Link
+        to="/game-list/compare/$firstUserId/$firstUserSlug/$secondUserId/$secondUserSlug"
+        params={{
+          firstUserId: String(currentUserDetails.id),
+          firstUserSlug: currentUserDetails.slug || String(currentUserDetails.id),
+          secondUserId: id,
+          secondUserSlug: slug,
+        }}
+        style={{ width: "100%", textDecoration: "none" }}
+      >
+        <Button component="span" fullWidth variant={isMain ? "default" : "outline"}>
+          {t("profile.compareButton")}
+        </Button>
+      </Link>
+    );
 
   return (
     <PageShell width="default">
@@ -115,7 +120,7 @@ export default function UserProfilePage(): React.JSX.Element {
                     currentUserId={currentUserId}
                     userId={validUserId}
                     username={userDetails?.username}
-                    friendAction={compareLink}
+                    renderCompareLink={renderCompareLink}
                   />
                 )}
 
@@ -206,7 +211,13 @@ export default function UserProfilePage(): React.JSX.Element {
                       </Text>
                     ) : (
                       userDetails?.latest_game_list_updates.map(latestGameListUpdate => (
-                        <GameListUpdate key={latestGameListUpdate.id} latestGameListUpdate={latestGameListUpdate} />
+                        <GameListUpdate
+                          key={latestGameListUpdate.id}
+                          latestGameListUpdate={latestGameListUpdate}
+                          onPreview={gameId =>
+                            openPreview(gameId, entriesToPreviewGames(userDetails.latest_game_list_updates))
+                          }
+                        />
                       ))
                     )}
                   </Stack>
@@ -216,6 +227,7 @@ export default function UserProfilePage(): React.JSX.Element {
           </>
         )}
       </Grid>
+      {previewDrawer}
     </PageShell>
   );
 }

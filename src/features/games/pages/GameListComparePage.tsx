@@ -11,6 +11,7 @@ import { CompareSummary } from "../components/CompareSummary";
 import { CompareUserChip } from "../components/CompareUserChip";
 import { GameListCompareTable } from "../components/GameListCompareTable";
 import { useGameListCompareQuery } from "../hooks/useGameListQueries";
+import { useGamePreviewDrawer } from "../hooks/useGamePreviewDrawer";
 import { buildCompareSections } from "../utils/gameListCompare";
 
 const routeApi = getRouteApi("/game-list/compare/$firstUserId/$firstUserSlug/$secondUserId/$secondUserSlug");
@@ -24,6 +25,7 @@ export default function GameListComparePage(): React.JSX.Element {
   const { data: secondUserDetails, isLoading: isSecondUserLoading } = useGetUserDetails(secondId);
   const { data: compareData, isLoading: isCompareLoading } = useGameListCompareQuery(firstId, secondId);
   const { t } = useTranslation("games");
+  const { openPreview, previewDrawer } = useGamePreviewDrawer();
 
   const isLoading = isFirstUserLoading || isSecondUserLoading || isCompareLoading;
   const hasUserDetails = !!firstUserDetails && !!secondUserDetails;
@@ -75,6 +77,7 @@ export default function GameListComparePage(): React.JSX.Element {
                 commonRows={compareData.common}
                 firstUserDetails={firstUserDetails}
                 secondUserDetails={secondUserDetails}
+                onPreview={openPreview}
               />
             )}
             {sections.map(section => (
@@ -83,11 +86,13 @@ export default function GameListComparePage(): React.JSX.Element {
                 section={section}
                 firstUserDetails={firstUserDetails}
                 secondUserDetails={secondUserDetails}
+                onPreview={openPreview}
               />
             ))}
           </Stack>
         )}
       </Stack>
+      {previewDrawer}
     </PageShell>
   );
 }

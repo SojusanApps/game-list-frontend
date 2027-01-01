@@ -27,8 +27,10 @@ interface AppModalProps {
   /** Override the body padding (default 32). */
   bodyPadding?: number | string;
   closeButtonLabel?: string;
-  /** Only for a dialog that can open on top of another one; both sit on the same layer otherwise. */
+  /** Only for a dialog that can open on top of another one, or under it; both sit on the same layer otherwise. */
   zIndex?: number | string;
+  /** Turn off while another dialog is open on top, so Escape closes only that one. */
+  closeOnEscape?: boolean;
   children: React.ReactNode;
 }
 
@@ -56,6 +58,7 @@ export function AppModal({
   bodyPadding,
   closeButtonLabel,
   zIndex,
+  closeOnEscape = true,
   children,
 }: Readonly<AppModalProps>) {
   const { t } = useTranslation();
@@ -111,6 +114,7 @@ export function AppModal({
       size={size}
       centered={centered}
       zIndex={zIndex}
+      closeOnEscape={closeOnEscape}
       overlayProps={{ backgroundOpacity: 0.6 }}
     >
       <Stack gap={0} style={isFullScreen ? { height: "100dvh" } : { maxHeight: "calc(100dvh - 10dvh)" }}>
