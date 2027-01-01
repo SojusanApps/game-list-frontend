@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { Game, GameVideo } from "@/client";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { cn } from "@/utils/cn";
-import { preloadImage } from "@/utils/preloadImage";
+import { getImageAttemptUrl, preloadImage } from "@/utils/imageLoading";
+import { fireAndForget } from "@/utils/promiseUtils";
 
 import { isGameplayVideo, sortVideosByGameplay } from "../utils/gameVideos";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
@@ -25,7 +26,7 @@ const getStageURL = (screenshot: string) => getIGDBImageURL(screenshot, IGDBImag
 const getThumbnailURL = (screenshot: string) => getIGDBImageURL(screenshot, IGDBImageSize.LOGO_MED_284_160);
 
 const preloadItem = (item?: MediaItem) => {
-  if (item?.kind === "screenshot") preloadImage(getStageURL(item.screenshot));
+  if (item?.kind === "screenshot") fireAndForget(preloadImage(getStageURL(item.screenshot)));
 };
 
 /** The best video, then the screenshots, then the other videos, so a long list of trailers can't bury the screenshots. */
@@ -95,7 +96,12 @@ export function GamePreviewMedia({ game, onEnlargeScreenshot }: Readonly<GamePre
           aria-label={t("preview.enlargeScreenshot", { index: selected.position })}
         >
           {/* The thumbnail is already here from the strip, so it stands in until the large image comes. */}
-          <img className={styles.placeholder} src={getThumbnailURL(selected.screenshot)} alt="" aria-hidden />
+          <img
+            className={styles.placeholder}
+            src={getImageAttemptUrl(getThumbnailURL(selected.screenshot), 0)}
+            alt=""
+            aria-hidden
+          />
           <SafeImage
             key={selected.key}
             className={styles.image}

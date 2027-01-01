@@ -3,7 +3,8 @@ import { IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
-import { isImageLoaded, markImageLoaded, preloadImage } from "@/utils/preloadImage";
+import { getImageAttemptUrl, isImageLoaded, markImageLoaded, preloadImage } from "@/utils/imageLoading";
+import { fireAndForget } from "@/utils/promiseUtils";
 
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
 
@@ -95,11 +96,12 @@ export default function ScreenshotModal({
   // Current image first, then its neighbours (nearest first) so arrow navigation is instant.
   React.useEffect(() => {
     const count = screenshots.length;
-    const tick = () => setLoadTick(n => n + 1);
-    preloadImage(getIGDBImageURL(screenshots[currentIndex], FULL_SIZE), tick);
+    const load = (index: number) =>
+      fireAndForget(preloadImage(getIGDBImageURL(screenshots[index], FULL_SIZE)).then(() => setLoadTick(n => n + 1)));
+    load(currentIndex);
     for (let offset = 1; offset <= PRELOAD_RADIUS; offset++) {
       for (const idx of [(currentIndex + offset) % count, (currentIndex - offset + count * offset) % count]) {
-        preloadImage(getIGDBImageURL(screenshots[idx], FULL_SIZE), tick);
+        load(idx);
       }
     }
   }, [currentIndex, screenshots]);
@@ -235,7 +237,7 @@ export default function ScreenshotModal({
           )}
 
           <img
-            src={currentUrl}
+            src={getImageAttemptUrl(currentUrl, 0)}
             alt={t("screenshot.alt", { title: gameTitle, index: currentIndex + 1 })}
             onLoad={() => {
               markImageLoaded(currentUrl);

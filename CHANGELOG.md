@@ -11,6 +11,7 @@
 - Profiles: "Compare" is now available on every user's profile to anyone signed in, not only to friends.
 - Collections: the window for adding games shows the results as covers instead of a list, has the same filters as the game search and loads more results as you scroll. Clicking a cover opens the quick preview on top of the window, and every cover has an "Add" button, which says "Added" for games already in the collection. The preview has the same button, so a game can be added without closing it. In large collections the window is ready at once; it used to load the whole collection page by page, again after every added game.
 - Quick preview: switching between screenshots is now immediate. The neighbouring screenshots are fetched ahead of time, and a thumbnail stands in for one that is still loading. All game images (covers, screenshots, company logos) are now downloaded in a lighter format, which makes screenshots about nine times smaller and covers about three times smaller.
+- Fixed: "No image" no longer appears in place of covers, screenshots and logos that exist. IGDB sometimes answers the first request for an image with an error, so the image is now requested again, up to three times, before the page gives up on it.
 - Fixed: in a list comparison, the sections with games only one of the users has stayed empty after opening them until something else on the page changed. The highlight of a row now also covers the game's title.
 
 ## v. [1.5.0] - 28.12.2026
