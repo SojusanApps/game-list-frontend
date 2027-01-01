@@ -2,6 +2,12 @@
 
 > Date format is DD.MM.YYYY.
 
+## v. [1.5.1] - 01.01.2027
+
+**Compatible backend version: [6.3.0]**
+
+- Game lists: clicking a game now opens the quick preview, as in search and collections, in the grid and in the table, on your own list and on other users' lists. The pencil on a card of your own list opens the full edit window at once instead of the status menu; the status can still be changed in one click in the preview.
+
 ## v. [1.5.0] - 28.12.2026
 
 **Compatible backend version: [6.3.0]**

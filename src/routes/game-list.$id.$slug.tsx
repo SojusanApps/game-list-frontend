@@ -18,6 +18,8 @@ const searchSchema = z.object({
   page: z.number().int().positive().optional(),
   ordering: z.enum(GAME_LIST_ORDERING_VALUES).optional(),
   ...gameFilterSearchShape,
+  // The game whose preview is open, so Back closes it and the address can be shared.
+  preview: z.number().int().positive().optional(),
 });
 
 export const Route = createFileRoute("/game-list/$id/$slug")({

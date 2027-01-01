@@ -466,7 +466,8 @@
     },
     "quick": {
       "changeStatus": "Zmień status",
-      "editDetails": "Edytuj szczegóły"
+      "editDetails": "Edytuj szczegóły",
+      "editDetailsFor": "Edytuj szczegóły gry {{title}}"
     },
     "random": {
       "title": "Twoja następna gra",

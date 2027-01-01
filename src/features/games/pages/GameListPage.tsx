@@ -2,7 +2,7 @@ import { Box, Group, Menu, Skeleton, Stack, Text, Title, ActionIcon, Tooltip } f
 import { notifications } from "@mantine/notifications";
 import { IconDice5, IconDots, IconDownload, IconEdit, IconUpload } from "@tabler/icons-react";
 import { keepPreviousData } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation, Trans } from "react-i18next";
 
@@ -31,13 +31,14 @@ import { createGameListColumns } from "../components/gameListColumns";
 import { GameListModal } from "../components/GameListModal";
 import { GameListNote } from "../components/GameListNote";
 import { GameListStatusTabs } from "../components/GameListStatusTabs";
+import { GamePreviewDrawer } from "../components/GamePreviewDrawer";
 import type { ValidationSchema as GameSearchFilterSchema } from "../components/GameSearchFilter";
-import { GameStatusMenu } from "../components/GameStatusMenu";
 import { GamesToolbar } from "../components/GamesToolbar";
 import { OwnedBadge } from "../components/OwnedBadge";
 import { RandomPtpModal } from "../components/RandomPtpModal";
 import { useGetGameListsList } from "../hooks/gameQueries";
 import { useGameListInfiniteQuery, GameListGameFilters } from "../hooks/useGameListQueries";
+import { useGamePreview } from "../hooks/useGamePreview";
 import { useTitleParam } from "../hooks/useTitleParam";
 import { NO_GAME_FILTERS, pickGameFilters } from "../utils/gameFilterParams";
 import {
@@ -55,45 +56,19 @@ interface GameListItemProps {
   ownerUsername?: string;
   /** Off when the list is already limited to one status. */
   showStatus: boolean;
+  onPreview: (gameId: number) => void;
   onEdit: (gameListItem: GameList) => void;
-}
-
-interface QuickActionsProps {
-  gameListItem: GameList;
-  onEdit: (gameListItem: GameList) => void;
-}
-
-function QuickActions({ gameListItem, onEdit }: Readonly<QuickActionsProps>) {
-  const { t } = useTranslation("games");
-  return (
-    <GameStatusMenu
-      gameId={gameListItem.game_id}
-      title={gameListItem.title}
-      entry={gameListItem}
-      onEdit={() => onEdit(gameListItem)}
-      position="top-end"
-    >
-      <ActionIcon
-        variant="filled"
-        size="md"
-        radius="xl"
-        aria-label={t("modal.editTitle")}
-        style={{ position: "absolute", bottom: 12, right: 12, boxShadow: "0 4px 6px rgba(0,0,0,0.3)" }}
-      >
-        <IconEdit size={16} />
-      </ActionIcon>
-    </GameStatusMenu>
-  );
 }
 
 const GameListGridItem = React.memo(
-  ({ gameListItem, isOwner, ownerUsername, showStatus, onEdit }: GameListItemProps) => {
+  ({ gameListItem, isOwner, ownerUsername, showStatus, onPreview, onEdit }: GameListItemProps) => {
+    const { t } = useTranslation("games");
     const isOwned = gameListItem.owned_on.length > 0;
     return (
       <ItemOverlay
         name={gameListItem.title}
         itemPageUrl={`/game/${gameListItem.game_id}/${gameListItem.game_slug}`}
-        onPreview={isOwner ? () => onEdit(gameListItem) : undefined}
+        onPreview={() => onPreview(gameListItem.game_id)}
         itemCoverUrl={getIGDBImageURL(gameListItem.game_cover_image, IGDBImageSize.COVER_BIG_264_374)}
         status={showStatus ? gameListItem.status_code : undefined}
         rating={gameListItem.score}
@@ -105,12 +80,29 @@ const GameListGridItem = React.memo(
             </>
           )
         }
-        revealedActionSlot={isOwner ? <QuickActions gameListItem={gameListItem} onEdit={onEdit} /> : undefined}
+        revealedActionSlot={
+          isOwner && (
+            <ActionIcon
+              variant="filled"
+              size="md"
+              radius="xl"
+              aria-haspopup="dialog"
+              aria-label={t("gameList.quick.editDetailsFor", { title: gameListItem.title })}
+              title={t("gameList.quick.editDetails")}
+              onClick={() => onEdit(gameListItem)}
+              style={{ position: "absolute", bottom: 12, right: 12, boxShadow: "0 4px 6px rgba(0,0,0,0.3)" }}
+            >
+              <IconEdit size={16} />
+            </ActionIcon>
+          )
+        }
       />
     );
   },
 );
 GameListGridItem.displayName = "GameListGridItem";
+
+const NO_ENTRIES: GameList[] = [];
 
 const routeApi = getRouteApi("/game-list/$id/$slug");
 
@@ -124,7 +116,6 @@ export default function GameListPage(): React.JSX.Element {
   const selectedGameStatus = (search.status as GameListStatusEnum | undefined) ?? null;
   const setSelectedGameStatus = (status: GameListStatusEnum | null) => update({ status: status ?? undefined });
   const { t } = useTranslation("games");
-  const navigate = useNavigate();
   const renderMode = useListViewStore(state => state.mode);
   const [filterDrawerOpen, setFilterDrawerOpen] = React.useState(false);
   const searchSnapshot = JSON.stringify(search);
@@ -210,11 +201,32 @@ export default function GameListPage(): React.JSX.Element {
     ? t("gameList.loading")
     : t("gameList.pageTitle", { username: userDetails?.username });
 
-  const allItems = gameListResults?.pages.flatMap(resultPage => resultPage.results) || [];
+  const allItems = React.useMemo(
+    () => gameListResults?.pages.flatMap(resultPage => resultPage.results) ?? NO_ENTRIES,
+    [gameListResults],
+  );
+  const shownItems = renderMode === "table" ? (tableQuery.data?.results ?? NO_ENTRIES) : allItems;
+  const games = React.useMemo(
+    () => shownItems.map(({ game_id, title: gameTitle }) => ({ id: game_id, title: gameTitle })),
+    [shownItems],
+  );
+  const { previewId, openPreview, showOtherPreview, closePreview } = useGamePreview({
+    games,
+    hasNextPage: renderMode === "infinite" && hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  });
 
   const listColumns = React.useMemo(
-    () => createGameListColumns({ t, isOwner, ownerUsername: userDetails?.username, onEdit: setEditingEntry }),
-    [t, isOwner, userDetails?.username],
+    () =>
+      createGameListColumns({
+        t,
+        isOwner,
+        ownerUsername: userDetails?.username,
+        onPreview: openPreview,
+        onEdit: setEditingEntry,
+      }),
+    [t, isOwner, userDetails?.username, openPreview],
   );
 
   const displayError = renderMode === "table" ? tableQuery.error : errorFetchingData;
@@ -290,11 +302,7 @@ export default function GameListPage(): React.JSX.Element {
           isFetching={tableQuery.isFetching}
           emptyLabel={t("gameList.table.empty")}
           sorting={{ value: gameFilters.ordering, onChange: setOrdering, columns: GAME_LIST_COLUMN_ORDERINGS }}
-          onRowClick={row =>
-            isOwner
-              ? setEditingEntry(row)
-              : navigate({ to: "/game/$id/$slug", params: { id: String(row.game_id), slug: row.game_slug } })
-          }
+          onRowClick={row => openPreview(row.game_id)}
         />
       );
     }
@@ -329,6 +337,7 @@ export default function GameListPage(): React.JSX.Element {
             isOwner={isOwner}
             ownerUsername={userDetails?.username}
             showStatus={!selectedGameStatus}
+            onPreview={openPreview}
             onEdit={setEditingEntry}
           />
         )}
@@ -453,6 +462,8 @@ export default function GameListPage(): React.JSX.Element {
       />
 
       {isOwner && <RandomPtpModal userId={userId} opened={randomModalOpen} onClose={() => setRandomModalOpen(false)} />}
+
+      <GamePreviewDrawer gameId={previewId} results={games} onShowGame={showOtherPreview} onClose={closePreview} />
 
       {editingEntry && (
         <GameListModal

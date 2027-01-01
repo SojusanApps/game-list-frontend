@@ -145,7 +145,8 @@ interface GamePreviewDrawerProps {
   /** The previewed game; the drawer is closed without one. */
   gameId?: number;
   /** The results the user can step through with "previous" and "next". */
-  results: readonly Pick<GameSimpleList, "id" | "title" | "release_date" | "game_type">[];
+  results: readonly (Pick<GameSimpleList, "id" | "title"> &
+    Partial<Pick<GameSimpleList, "release_date" | "game_type">>)[];
   onShowGame: (gameId: number) => void;
   onClose: () => void;
 }

@@ -434,7 +434,8 @@
     },
     "quick": {
       "changeStatus": "Change status",
-      "editDetails": "Edit details"
+      "editDetails": "Edit details",
+      "editDetailsFor": "Edit details of {{title}}"
     },
     "random": {
       "title": "Your next game",

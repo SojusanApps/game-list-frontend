@@ -28,6 +28,7 @@ interface CreateGameListColumnsArgs {
   t: TFunction<"games">;
   isOwner: boolean;
   ownerUsername?: string;
+  onPreview: (gameId: number) => void;
   onEdit: (gameListItem: GameList) => void;
 }
 
@@ -35,6 +36,7 @@ export function createGameListColumns({
   t,
   isOwner,
   ownerUsername,
+  onPreview,
   onEdit,
 }: CreateGameListColumnsArgs): ColumnDef<PaginatedTableFeatures, GameList, any>[] {
   const columns: ColumnDef<PaginatedTableFeatures, GameList, any>[] = [
@@ -62,8 +64,8 @@ export function createGameListColumns({
           <Link
             to="/game/$id/$slug"
             params={{ id: String(info.row.original.game_id), slug: info.row.original.game_slug }}
-            aria-haspopup={isOwner ? "dialog" : undefined}
-            onClick={isOwner ? event => handlePreviewClick(event, () => onEdit(info.row.original)) : undefined}
+            aria-haspopup="dialog"
+            onClick={event => handlePreviewClick(event, () => onPreview(info.row.original.game_id))}
             style={{ fontWeight: 600, color: "var(--color-link)" }}
           >
             {info.getValue()}
