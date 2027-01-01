@@ -13,6 +13,7 @@ import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBInteg
 import { ReportButton } from "@/features/moderation/components/ReportButton";
 import { WarnAndRemoveButton } from "@/features/moderation/components/WarnAndRemoveButton";
 import { cn } from "@/utils/cn";
+import { handlePreviewClick } from "@/utils/previewClick";
 
 import { TIERS, UNASSIGNED_TIER } from "../../utils/tiers";
 import { EditDescriptionModal } from "./EditDescriptionModal";
@@ -36,6 +37,7 @@ interface GameCardProps {
   /** The viewer's list entry for this game; null when it is not on their list, undefined while not known. */
   myEntry?: GameList | null;
   onEditEntry: (gameId: number) => void;
+  onPreview: () => void;
 }
 
 export const GameCard = (props: GameCardProps) => {
@@ -55,9 +57,16 @@ export const GameCard = (props: GameCardProps) => {
     currentTier,
     myEntry,
     onEditEntry,
+    onPreview,
   } = props;
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const { t } = useTranslation("collections");
+
+  const linkProps = {
+    to: `/game/${gameId}/${gameSlug}`,
+    "aria-haspopup": "dialog" as const,
+    onClick: (event: React.MouseEvent) => handlePreviewClick(event, onPreview),
+  };
 
   const handleSaveDescription = (newDescription: string) => {
     onDescriptionChange?.(newDescription);
@@ -69,7 +78,13 @@ export const GameCard = (props: GameCardProps) => {
         className={cn(cardStyles.tierGameCard, className)}
         style={{ width: "100%", maxWidth: 140, aspectRatio: "3/4" }}
       >
-        <Box className={cardStyles.tierGameCardBorder} style={{ width: "100%", height: "100%" }}>
+        <Link
+          {...linkProps}
+          className={cn(cardStyles.tierGameCardBorder, isOwner && cardStyles.draggable)}
+          aria-label={title}
+          // Dragging the link would drag its address instead of the card.
+          draggable={false}
+        >
           <SafeImage
             src={getIGDBImageURL(coverImageId ?? "", IGDBImageSize.COVER_BIG_264_374)}
             alt={title}
@@ -93,7 +108,7 @@ export const GameCard = (props: GameCardProps) => {
               {title}
             </TruncatedText>
           </Box>
-        </Box>
+        </Link>
 
         {myEntry !== undefined && (
           <CardStatusControl
@@ -196,7 +211,7 @@ export const GameCard = (props: GameCardProps) => {
                   <Menu.Divider />
                 </>
               )}
-              <Menu.Item leftSection={<IconInfoCircle size={14} />} component={Link} to={`/game/${gameId}/${gameSlug}`}>
+              <Menu.Item leftSection={<IconInfoCircle size={14} />} component={Link} {...linkProps}>
                 {t("tierList.viewDetails")}
               </Menu.Item>
 

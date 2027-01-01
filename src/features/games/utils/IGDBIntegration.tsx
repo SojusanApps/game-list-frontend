@@ -23,6 +23,9 @@ export default abstract class IGDBImageSize {
 /**
  * Return a URL for an IGDB image with the given hash and size.
  *
+ * WebP, because IGDB's PNGs of the same size are several times heavier and limited to 256 colours. Unlike JPEG it keeps
+ * the transparent background of company logos.
+ *
  * @param {string} imageHash - The hash of the image.
  * @param {string} size - The size of the image.
  * @returns {string} The URL of the image.
@@ -31,5 +34,5 @@ export function getIGDBImageURL(imageHash: string, size: string): string {
   if (imageHash === null || imageHash === undefined || imageHash === "") {
     return "";
   }
-  return `https://images.igdb.com/igdb/image/upload/t_${size}/${imageHash}.png`;
+  return `https://images.igdb.com/igdb/image/upload/t_${size}/${imageHash}.webp`;
 }

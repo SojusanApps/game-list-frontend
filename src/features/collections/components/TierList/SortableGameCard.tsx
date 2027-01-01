@@ -40,6 +40,7 @@ interface SortableGameCardProps {
   onMoveToTier?: (targetTierId: string) => void;
   myEntry?: GameList | null;
   onEditEntry: (gameId: number) => void;
+  onPreview: () => void;
 }
 
 export const SortableGameCard = React.memo(function SortableGameCardInner(props: SortableGameCardProps) {
@@ -61,6 +62,7 @@ export const SortableGameCard = React.memo(function SortableGameCardInner(props:
     onMoveToTier,
     myEntry,
     onEditEntry,
+    onPreview,
   } = props;
   const dragRef = React.useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -185,6 +187,7 @@ export const SortableGameCard = React.memo(function SortableGameCardInner(props:
         currentTier={tierId}
         myEntry={myEntry}
         onEditEntry={onEditEntry}
+        onPreview={onPreview}
       />
       {/* Show placeholder box at destination */}
       {closestEdge && (

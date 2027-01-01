@@ -8,6 +8,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { formatDate } from "@/utils/dateUtils";
 
 import { useGetGamesList, useGetReleaseCalendar } from "../../hooks/gameQueries";
+import type { OpenGamePreview } from "../../hooks/useGamePreviewDrawer";
 import { useMyGameListEntries } from "../../hooks/useMyGameListEntries";
 import IGDBImageSize, { getIGDBImageURL } from "../../utils/IGDBIntegration";
 import { CardStatusControl } from "../CardStatusControl";
@@ -27,6 +28,7 @@ interface CatalogueSectionProps {
   viewMoreHref: React.ComponentProps<typeof SectionHeader>["viewMoreHref"];
   games: CarouselGame[] | undefined;
   isLoading: boolean;
+  onPreview: OpenGamePreview;
 }
 
 /** One row of catalogue games. Left out entirely when there is nothing to show. */
@@ -36,6 +38,7 @@ function CatalogueSection({
   viewMoreHref,
   games,
   isLoading,
+  onPreview,
 }: Readonly<CatalogueSectionProps>): React.JSX.Element | null {
   const myEntries = useMyGameListEntries(React.useMemo(() => games?.map(game => game.id) ?? [], [games]));
 
@@ -49,11 +52,12 @@ function CatalogueSection({
         items={games}
         isLoading={isLoading}
         getKey={game => game.id}
-        renderItem={game => (
+        renderItem={(game, shown) => (
           <ItemOverlay
             style={{ width: "100%" }}
             name={game.title}
             itemPageUrl={`/game/${game.id}/${game.slug}`}
+            onPreview={() => onPreview(game.id, shown)}
             itemCoverUrl={
               game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
             }
@@ -73,7 +77,7 @@ function CatalogueSection({
 }
 
 /** The catalogue rows every visitor sees: best rated, most popular, recently added and releasing this week. */
-export function CatalogueCarousels(): React.JSX.Element {
+export function CatalogueCarousels({ onPreview }: Readonly<{ onPreview: OpenGamePreview }>): React.JSX.Element {
   const { t } = useTranslation("games");
   // Rolling next 7 days; computed once so the query key stays stable while the page is open.
   const [releaseWindow] = React.useState(() => {
@@ -105,6 +109,7 @@ export function CatalogueCarousels(): React.JSX.Element {
         viewMoreHref={{ to: "/search", search: { ordering: "rank_position", category: "games" } }}
         games={ratedGames}
         isLoading={highestRated.isLoading}
+        onPreview={onPreview}
       />
       <CatalogueSection
         title={t("home.mostPopular")}
@@ -112,6 +117,7 @@ export function CatalogueCarousels(): React.JSX.Element {
         viewMoreHref={{ to: "/search", search: { ordering: "popularity", category: "games" } }}
         games={popularGames}
         isLoading={mostPopular.isLoading}
+        onPreview={onPreview}
       />
       <CatalogueSection
         title={t("home.recentlyAdded")}
@@ -119,6 +125,7 @@ export function CatalogueCarousels(): React.JSX.Element {
         viewMoreHref={{ to: "/search", search: { ordering: "-created_at", category: "games" } }}
         games={recentlyAdded.data?.results}
         isLoading={recentlyAdded.isLoading}
+        onPreview={onPreview}
       />
       <CatalogueSection
         title={t("home.releasingSoon")}
@@ -126,6 +133,7 @@ export function CatalogueCarousels(): React.JSX.Element {
         viewMoreHref="/release-calendar"
         games={upcoming.data}
         isLoading={upcoming.isLoading}
+        onPreview={onPreview}
       />
     </>
   );

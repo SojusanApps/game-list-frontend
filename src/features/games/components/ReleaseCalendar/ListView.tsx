@@ -1,7 +1,6 @@
 import { Center, Loader, Group, Stack } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { keepPreviousData } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,14 +13,17 @@ import { VirtualGridList } from "@/components/ui/VirtualGridList";
 import { useResettableState } from "@/hooks/useResettableState";
 import { useListViewStore } from "@/lib/listViewStore";
 
+import { GamePreviewDrawer } from "../../components/GamePreviewDrawer";
 import { createGameColumns } from "../../components/gameSearchColumns";
 import { useGetGamesInfinite, useGetGamesList } from "../../hooks/gameQueries";
+import { useGamePreview } from "../../hooks/useGamePreview";
 import { formatISODate, getEndOfMonth } from "../../utils/calendarUtils";
 import IGDBImageSize, { getIGDBImageURL } from "../../utils/IGDBIntegration";
 
+const NO_GAMES: GameSimpleList[] = [];
+
 export default function ListView({ onlyMine }: Readonly<{ onlyMine: boolean }>): React.JSX.Element {
   const { t } = useTranslation("games");
-  const navigate = useNavigate();
   const renderMode = useListViewStore(state => state.mode);
 
   const [dateAfter, setDateAfter] = React.useState<string | null>(() => formatISODate(new Date()));
@@ -53,7 +55,14 @@ export default function ListView({ onlyMine }: Readonly<{ onlyMine: boolean }>):
   );
 
   const games = React.useMemo(() => data?.pages.flatMap(resultPage => resultPage.results) ?? [], [data]);
-  const gameColumns = React.useMemo(() => createGameColumns(t), [t]);
+  const shownGames = renderMode === "table" ? (tableQuery.data?.results ?? NO_GAMES) : games;
+  const { previewId, openPreview, showOtherPreview, closePreview } = useGamePreview({
+    games: shownGames,
+    hasNextPage: renderMode === "infinite" && hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  });
+  const gameColumns = React.useMemo(() => createGameColumns(t, game => openPreview(game.id)), [t, openPreview]);
 
   const renderContent = () => {
     if (renderMode === "table") {
@@ -71,7 +80,7 @@ export default function ListView({ onlyMine }: Readonly<{ onlyMine: boolean }>):
           getRowId={row => String(row.id)}
           isLoading={tableQuery.isLoading}
           isFetching={tableQuery.isFetching}
-          onRowClick={row => navigate({ to: "/game/$id/$slug", params: { id: String(row.id), slug: row.slug ?? "" } })}
+          onRowClick={row => openPreview(row.id)}
         />
       );
     }
@@ -103,6 +112,7 @@ export default function ListView({ onlyMine }: Readonly<{ onlyMine: boolean }>):
           <ItemOverlay
             key={game.id}
             itemPageUrl={`/game/${game.id}/${game.slug}`}
+            onPreview={() => openPreview(game.id)}
             itemCoverUrl={
               game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
             }
@@ -144,6 +154,7 @@ export default function ListView({ onlyMine }: Readonly<{ onlyMine: boolean }>):
         <ListViewModeToggle />
       </Group>
       {renderContent()}
+      <GamePreviewDrawer gameId={previewId} results={shownGames} onShowGame={showOtherPreview} onClose={closePreview} />
     </Stack>
   );
 }

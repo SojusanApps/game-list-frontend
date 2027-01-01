@@ -4,6 +4,7 @@ import * as React from "react";
 import type { ReleaseCalendarGame } from "@/client";
 import ItemOverlay from "@/components/ui/ItemOverlay";
 
+import type { OpenGamePreview } from "../../hooks/useGamePreviewDrawer";
 import { formatISODate } from "../../utils/calendarUtils";
 import IGDBImageSize, { getIGDBImageURL } from "../../utils/IGDBIntegration";
 import { MoreGamesButton } from "./MoreGamesButton";
@@ -13,6 +14,7 @@ interface AgendaViewProps {
   gamesByDate: Map<string, ReleaseCalendarGame[]>;
   language: string;
   onSeeAll: (dateStr: string) => void;
+  onPreview: OpenGamePreview;
   /** Shown when nothing comes out in the viewed period. */
   emptyLabel: string;
   /** In month view only days of the viewed month are listed. */
@@ -27,6 +29,7 @@ export function AgendaView({
   gamesByDate,
   language,
   onSeeAll,
+  onPreview,
   emptyLabel,
   isInPeriod,
 }: Readonly<AgendaViewProps>) {
@@ -39,6 +42,8 @@ export function AgendaView({
       </Text>
     );
   }
+
+  const shownGames = visibleDays.flatMap(day => gamesByDate.get(formatISODate(day))?.slice(0, COVERS_PER_DAY) ?? []);
 
   return (
     <Stack gap={20}>
@@ -55,6 +60,7 @@ export function AgendaView({
                 <Box key={game.id} style={{ flex: 1, minWidth: 0, maxWidth: 140 }}>
                   <ItemOverlay
                     itemPageUrl={`/game/${game.id}/${game.slug}`}
+                    onPreview={() => onPreview(game.id, shownGames)}
                     itemCoverUrl={
                       game.cover_image_id
                         ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374)

@@ -5,6 +5,7 @@ import { GameListStatusEnum } from "@/client";
 import { GameListPage } from "@/features/games";
 import { gameFilterSearchShape } from "@/features/games/utils/gameFilterParams";
 import { GAME_LIST_ORDERING_VALUES } from "@/features/games/utils/gameListOrdering";
+import { gamePreviewSearchShape } from "@/features/games/utils/previewGames";
 import { getUserDetails } from "@/features/users/api/user";
 import { userKeys } from "@/lib/queryKeys";
 import { lenientSearch } from "@/lib/searchSchema";
@@ -18,8 +19,7 @@ const searchSchema = z.object({
   page: z.number().int().positive().optional(),
   ordering: z.enum(GAME_LIST_ORDERING_VALUES).optional(),
   ...gameFilterSearchShape,
-  // The game whose preview is open, so Back closes it and the address can be shared.
-  preview: z.number().int().positive().optional(),
+  ...gamePreviewSearchShape,
 });
 
 export const Route = createFileRoute("/game-list/$id/$slug")({

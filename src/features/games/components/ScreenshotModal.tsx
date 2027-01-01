@@ -3,6 +3,8 @@ import { IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
+import { isImageLoaded, markImageLoaded, preloadImage } from "@/utils/preloadImage";
+
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
 
 interface ScreenshotModalProps {
@@ -17,23 +19,6 @@ const FULL_SIZE = IGDBImageSize.SCREENSHOT_HUGE_1280_720;
 const PRELOAD_RADIUS = 2;
 /** Horizontal distance a touch must travel to count as a swipe. */
 const SWIPE_THRESHOLD_PX = 50;
-
-/** URLs the browser has already fetched, kept across modal openings. */
-const loadedUrls = new Set<string>();
-
-function preload(url: string, onDone?: () => void) {
-  if (loadedUrls.has(url)) return;
-  const img = new Image();
-  img.addEventListener(
-    "load",
-    () => {
-      loadedUrls.add(url);
-      onDone?.();
-    },
-    { once: true },
-  );
-  img.src = url;
-}
 
 export default function ScreenshotModal({
   initialScreenshot,
@@ -105,16 +90,16 @@ export default function ScreenshotModal({
 
   const currentScreenshot = screenshots[currentIndex];
   const currentUrl = getIGDBImageURL(currentScreenshot, FULL_SIZE);
-  const isLoaded = loadedUrls.has(currentUrl);
+  const isLoaded = isImageLoaded(currentUrl);
 
   // Current image first, then its neighbours (nearest first) so arrow navigation is instant.
   React.useEffect(() => {
     const count = screenshots.length;
     const tick = () => setLoadTick(n => n + 1);
-    preload(getIGDBImageURL(screenshots[currentIndex], FULL_SIZE), tick);
+    preloadImage(getIGDBImageURL(screenshots[currentIndex], FULL_SIZE), tick);
     for (let offset = 1; offset <= PRELOAD_RADIUS; offset++) {
       for (const idx of [(currentIndex + offset) % count, (currentIndex - offset + count * offset) % count]) {
-        preload(getIGDBImageURL(screenshots[idx], FULL_SIZE), tick);
+        preloadImage(getIGDBImageURL(screenshots[idx], FULL_SIZE), tick);
       }
     }
   }, [currentIndex, screenshots]);
@@ -253,7 +238,7 @@ export default function ScreenshotModal({
             src={currentUrl}
             alt={t("screenshot.alt", { title: gameTitle, index: currentIndex + 1 })}
             onLoad={() => {
-              loadedUrls.add(currentUrl);
+              markImageLoaded(currentUrl);
               setLoadTick(n => n + 1);
             }}
             style={{

@@ -3,6 +3,8 @@ import * as React from "react";
 
 import { fireAndForget } from "@/utils/promiseUtils";
 
+import { gamePreviewSearchShape } from "../utils/previewGames";
+
 /** Stepping through previews loads more results once this few are left. */
 const PREVIEW_LOAD_AHEAD = 3;
 
@@ -23,7 +25,9 @@ interface UseGamePreviewArgs {
 
 /** State of a page's `GamePreviewDrawer`, kept in the `preview` URL param so Back closes it and it can be shared. */
 export function useGamePreview({ games, hasNextPage, isFetchingNextPage, fetchNextPage }: UseGamePreviewArgs) {
-  const { preview } = useSearch({ strict: false }) as { preview?: number };
+  const { preview: previewParam } = useSearch({ strict: false }) as { preview?: unknown };
+  // The router keeps the raw value of a param that the route's schema dropped, so a broken address is checked here.
+  const preview = gamePreviewSearchShape.preview.safeParse(previewParam).data;
   const navigate = useNavigate() as unknown as LooseNavigate;
   const router = useRouter();
   // Whether the entry before this one in the history is the same page without the preview.

@@ -1,22 +1,19 @@
 import { Box, Group, Skeleton, Stack, Text, Title } from "@mantine/core";
-import { getRouteApi, useNavigate } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
 
 import { CompanyGame } from "@/client";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
-import ItemOverlay from "@/components/ui/ItemOverlay";
 import { ListViewModeToggle } from "@/components/ui/ListViewModeToggle";
 import { PageMeta } from "@/components/ui/PageMeta";
 import { PageShell } from "@/components/ui/PageShell";
-import { ClientPaginatedTable } from "@/components/ui/PaginatedTable";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { TagChip } from "@/components/ui/TagChip";
-import { VirtualGridList } from "@/components/ui/VirtualGridList";
-import { useListViewStore } from "@/lib/listViewStore";
 
-import { createCompanyGameColumns } from "../components/companyGameColumns";
+import { CompanyGamesList } from "../components/CompanyGamesList";
 import { useGetCompanyDetail } from "../hooks/gameQueries";
+import { useGamePreviewDrawer } from "../hooks/useGamePreviewDrawer";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
 
 const routeApi = getRouteApi("/company/$id/$slug");
@@ -26,9 +23,7 @@ export default function CompanyDetailPage(): React.JSX.Element {
   const { id } = routeApi.useParams();
   const companyId = Number(id);
   const { data: companyDetails, isLoading: isCompanyLoading } = useGetCompanyDetail(companyId);
-  const navigate = useNavigate();
-  const renderMode = useListViewStore(state => state.mode);
-  const columns = React.useMemo(() => createCompanyGameColumns(), []);
+  const { openPreview, previewDrawer } = useGamePreviewDrawer();
 
   const developedGamesList = companyDetails?.games_developed || [];
   const publishedGamesList = companyDetails?.games_published || [];
@@ -41,32 +36,9 @@ export default function CompanyDetailPage(): React.JSX.Element {
 
   const pageTitle = isCompanyLoading ? t("company.loading") : companyDetails?.name;
 
-  const renderGamesList = (games: CompanyGame[]) =>
-    renderMode === "table" ? (
-      <ClientPaginatedTable
-        rows={games}
-        columns={columns}
-        getRowId={row => String(row.id)}
-        onRowClick={row => navigate({ to: "/game/$id/$slug", params: { id: String(row.id), slug: row.slug ?? "" } })}
-      />
-    ) : (
-      <VirtualGridList
-        items={games}
-        hasNextPage={false}
-        isFetchingNextPage={false}
-        fetchNextPage={() => {}}
-        style={{ height: 600 }}
-        renderItem={game => (
-          <ItemOverlay
-            itemPageUrl={`/game/${game.id}/${game.slug}`}
-            itemCoverUrl={
-              game.cover_image_id ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374) : null
-            }
-            name={game.title}
-          />
-        )}
-      />
-    );
+  const renderGamesList = (games: CompanyGame[]) => (
+    <CompanyGamesList games={games} gridHeight={600} onPreview={openPreview} />
+  );
 
   return (
     <PageShell width="default">
@@ -190,6 +162,7 @@ export default function CompanyDetailPage(): React.JSX.Element {
           </>
         )}
       </Stack>
+      {previewDrawer}
     </PageShell>
   );
 }

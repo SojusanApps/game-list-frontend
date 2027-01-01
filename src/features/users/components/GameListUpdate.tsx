@@ -11,12 +11,14 @@ import IGDBImageSize, { getIGDBImageURL } from "@/features/games/utils/IGDBInteg
 import { getStatusConfig } from "@/features/games/utils/statusConfig";
 import { StatusIcon } from "@/features/games/utils/StatusIcon";
 import { formatDisplayDate } from "@/utils/dateUtils";
+import { handlePreviewClick } from "@/utils/previewClick";
 
 interface GameListUpdateProps {
   latestGameListUpdate: GameList;
+  onPreview: (gameId: number) => void;
 }
 
-export default function GameListUpdate({ latestGameListUpdate }: Readonly<GameListUpdateProps>) {
+export default function GameListUpdate({ latestGameListUpdate, onPreview }: Readonly<GameListUpdateProps>) {
   const statusKey = latestGameListUpdate.status_code as GameListStatusEnum;
   const config = getStatusConfig(statusKey);
   const { t } = useTranslation("users");
@@ -35,6 +37,8 @@ export default function GameListUpdate({ latestGameListUpdate }: Readonly<GameLi
       <Link
         to="/game/$id/$slug"
         params={{ id: String(latestGameListUpdate.game_id), slug: latestGameListUpdate.game_slug }}
+        aria-haspopup="dialog"
+        onClick={event => handlePreviewClick(event, () => onPreview(latestGameListUpdate.game_id))}
         style={{ flexShrink: 0, display: "block", borderRadius: 8, overflow: "hidden" }}
       >
         <SafeImage

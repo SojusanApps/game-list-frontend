@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import { TierEnum, BlankEnum } from "@/client";
 import { GameListModal } from "@/features/games/components/GameListModal";
+import { useGamePreviewDrawer } from "@/features/games/hooks/useGamePreviewDrawer";
 
 import { useUpdateCollectionItemTier, useUpdateCollectionItem } from "../../hooks/useCollectionQueries";
 import { TIERS } from "../../utils/tiers";
@@ -16,15 +17,19 @@ interface TierListViewProps {
   collectionId: number;
   isOwner: boolean;
   onRemove?: (itemId: number, gameTitle: string) => void;
+  /** The window for adding games shows the `preview` of the address itself while it is open. */
+  isPreviewPaused: boolean;
 }
 
 export const TierListView = React.memo(function TierListViewInner({
   collectionId,
   isOwner,
   onRemove,
+  isPreviewPaused,
 }: Readonly<TierListViewProps>) {
   const { t } = useTranslation("collections");
   const [editingGameId, setEditingGameId] = React.useState<number | null>(null);
+  const { openPreview, previewDrawer } = useGamePreviewDrawer();
   const { mutateAsync: updateItemTier } = useUpdateCollectionItemTier();
   const { mutateAsync: updateItem } = useUpdateCollectionItem();
 
@@ -150,8 +155,10 @@ export const TierListView = React.memo(function TierListViewInner({
           onReorder={handleReorder}
           onDescriptionChange={handleDescriptionChange}
           onEditEntry={setEditingGameId}
+          onPreview={openPreview}
         />
       ))}
+      {!isPreviewPaused && previewDrawer}
       {editingGameId !== null && <GameListModal gameId={editingGameId} opened onClose={() => setEditingGameId(null)} />}
     </Stack>
   );

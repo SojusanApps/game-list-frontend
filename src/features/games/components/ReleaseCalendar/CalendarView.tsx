@@ -27,6 +27,7 @@ import { useLanguageStore } from "@/lib/languageStore";
 import { cn } from "@/utils/cn";
 
 import { useGetReleaseCalendar } from "../../hooks/gameQueries";
+import { useGamePreviewDrawer } from "../../hooks/useGamePreviewDrawer";
 import {
   getStartOfMonth,
   getEndOfMonth,
@@ -69,6 +70,8 @@ export default function CalendarView({ onlyMine }: Readonly<{ onlyMine: boolean 
     opened: false,
     dateStr: "",
   });
+
+  const { openPreview, previewDrawer } = useGamePreviewDrawer();
 
   const { startDate, endDate, daysGrid } = useMemo(() => {
     let grid: Date[];
@@ -193,9 +196,12 @@ export default function CalendarView({ onlyMine }: Readonly<{ onlyMine: boolean 
           isInPeriod={day => isWeekView || day.getMonth() === shown.currentDate.getMonth()}
           emptyLabel={t(onlyMine ? "calendar.onlyMineEmpty" : "calendar.agendaEmpty")}
           onSeeAll={seeAll}
+          onPreview={openPreview}
         />
       );
     }
+
+    const shownGames = shown.daysGrid.flatMap(day => gamesByDate.get(formatISODate(day))?.slice(0, maxVisible) ?? []);
 
     return (
       <ScrollArea className={styles.calendarGridWrapper} scrollbars="x">
@@ -249,6 +255,7 @@ export default function CalendarView({ onlyMine }: Readonly<{ onlyMine: boolean 
                       <ItemOverlay
                         key={game.id}
                         itemPageUrl={`/game/${game.id}/${game.slug}`}
+                        onPreview={() => openPreview(game.id, shownGames)}
                         itemCoverUrl={
                           game.cover_image_id
                             ? getIGDBImageURL(game.cover_image_id, IGDBImageSize.COVER_BIG_264_374)
@@ -320,13 +327,16 @@ export default function CalendarView({ onlyMine }: Readonly<{ onlyMine: boolean 
         {renderContent()}
       </Box>
 
-      {selectedDayObj.opened && (
+      {/* The window with one day has a preview of its own, which steps through the games of that day. */}
+      {selectedDayObj.opened ? (
         <DayDetailModal
           opened={selectedDayObj.opened}
           onClose={() => setSelectedDayObj({ ...selectedDayObj, opened: false })}
           dateStr={selectedDayObj.dateStr}
           onlyMine={onlyMine}
         />
+      ) : (
+        previewDrawer
       )}
     </Stack>
   );

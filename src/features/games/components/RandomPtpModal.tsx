@@ -11,16 +11,20 @@ import { formatDate } from "@/utils/dateUtils";
 import { usePartialUpdateGameList } from "../hooks/gameQueries";
 import { useRandomPtpGame } from "../hooks/useGameListQueries";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
+import { MODAL_UNDER_PREVIEW_Z_INDEX } from "../utils/previewGames";
 import { OwnedBadge } from "./OwnedBadge";
 
 interface RandomPtpModalProps {
   userId: number;
   opened: boolean;
   onClose: () => void;
+  onPreview: (gameId: number) => void;
+  /** Whether the preview is open on top of this window. */
+  isPreviewOpen: boolean;
 }
 
 /** Picks a random "plan to play" game, with one click to re-roll or to start playing it. */
-export function RandomPtpModal({ userId, opened, onClose }: Readonly<RandomPtpModalProps>) {
+export function RandomPtpModal({ userId, opened, onClose, onPreview, isPreviewOpen }: Readonly<RandomPtpModalProps>) {
   const { t } = useTranslation("games");
   const { data: game, isFetching, refetch } = useRandomPtpGame(userId, opened);
   const { mutate: updateEntry } = usePartialUpdateGameList();
@@ -41,6 +45,8 @@ export function RandomPtpModal({ userId, opened, onClose }: Readonly<RandomPtpMo
     <AppModal
       opened={opened}
       onClose={onClose}
+      zIndex={MODAL_UNDER_PREVIEW_Z_INDEX}
+      closeOnEscape={!isPreviewOpen}
       title={t("gameList.random.title")}
       size="sm"
       centered
@@ -61,6 +67,7 @@ export function RandomPtpModal({ userId, opened, onClose }: Readonly<RandomPtpMo
             style={{ width: 220 }}
             name={game.title}
             itemPageUrl={`/game/${game.game_id}/${game.game_slug}`}
+            onPreview={() => onPreview(game.game_id)}
             itemCoverUrl={getIGDBImageURL(game.game_cover_image, IGDBImageSize.COVER_BIG_264_374)}
             status={game.status_code}
             rating={game.score}

@@ -23,15 +23,15 @@ interface FriendshipButtonsProps {
   userId: number;
   /** The viewed user's username; lets the friendship be looked up directly instead of scanning the first page. */
   username?: string;
-  /** What friends mostly come here for; it takes the main place once the two users are friends. */
-  friendAction: React.ReactNode;
+  /** Shown to everyone; it takes the main place once the two users are friends, as there is nobody to add then. */
+  renderCompareLink: (isMain: boolean) => React.ReactNode;
 }
 
 export default function FriendshipButtons({
   currentUserId,
   userId,
   username,
-  friendAction,
+  renderCompareLink,
 }: Readonly<FriendshipButtonsProps>) {
   const { t } = useTranslation("users");
   const requireAuth = useRequireAuth();
@@ -117,7 +117,7 @@ export default function FriendshipButtons({
     return (
       <>
         <Group gap={8} wrap="nowrap">
-          <Box style={{ flex: 1 }}>{friendAction}</Box>
+          <Box style={{ flex: 1 }}>{renderCompareLink(true)}</Box>
           <Menu position="bottom-end" shadow="md">
             <Menu.Target>
               <ActionIcon variant="default" size={42} radius="md" aria-label={t("friendship.moreActions")}>
@@ -140,41 +140,50 @@ export default function FriendshipButtons({
     );
   }
 
-  if (incomingRequest) {
-    return (
-      <Group gap={8} w="100%" wrap="nowrap">
-        <Button type="button" onClick={handleAccept} style={{ flex: 1 }}>
-          {t("friendship.accept")}
-        </Button>
-        <Button
-          type="button"
-          onClick={handleReject}
-          disabled={isIncomingRejected}
-          variant="outline"
-          style={{ flex: 1 }}
-        >
-          {isIncomingRejected ? t("friendship.rejected") : t("friendship.reject")}
-        </Button>
-      </Group>
-    );
-  }
+  const renderRequestButtons = () => {
+    if (incomingRequest) {
+      return (
+        <Group gap={8} w="100%" wrap="nowrap">
+          <Button type="button" onClick={handleAccept} style={{ flex: 1 }}>
+            {t("friendship.accept")}
+          </Button>
+          <Button
+            type="button"
+            onClick={handleReject}
+            disabled={isIncomingRejected}
+            variant="outline"
+            style={{ flex: 1 }}
+          >
+            {isIncomingRejected ? t("friendship.rejected") : t("friendship.reject")}
+          </Button>
+        </Group>
+      );
+    }
 
-  if (isRequestSent) {
+    if (isRequestSent) {
+      return (
+        <Button type="button" disabled variant="outline" fullWidth style={{ cursor: "default" }}>
+          {isOutgoingRejected ? t("friendship.requestRejected") : t("friendship.requestSent")}
+        </Button>
+      );
+    }
+
     return (
-      <Button type="button" disabled variant="outline" fullWidth style={{ cursor: "default" }}>
-        {isOutgoingRejected ? t("friendship.requestRejected") : t("friendship.requestSent")}
+      <Button
+        type="button"
+        onClick={() => requireAuth(handleAddFriend, "friend")}
+        disabled={!!currentUserId && isFriendshipsPending}
+        fullWidth
+      >
+        {t("friendship.addFriend")}
       </Button>
     );
-  }
+  };
 
   return (
-    <Button
-      type="button"
-      onClick={() => requireAuth(handleAddFriend, "friend")}
-      disabled={!!currentUserId && isFriendshipsPending}
-      fullWidth
-    >
-      {t("friendship.addFriend")}
-    </Button>
+    <>
+      {renderRequestButtons()}
+      {renderCompareLink(false)}
+    </>
   );
 }

@@ -49,6 +49,7 @@ import {
   isGameListOrdering,
 } from "../utils/gameListOrdering";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
+import { entriesToPreviewGames } from "../utils/previewGames";
 
 interface GameListItemProps {
   gameListItem: GameList;
@@ -206,10 +207,7 @@ export default function GameListPage(): React.JSX.Element {
     [gameListResults],
   );
   const shownItems = renderMode === "table" ? (tableQuery.data?.results ?? NO_ENTRIES) : allItems;
-  const games = React.useMemo(
-    () => shownItems.map(({ game_id, title: gameTitle }) => ({ id: game_id, title: gameTitle })),
-    [shownItems],
-  );
+  const games = React.useMemo(() => entriesToPreviewGames(shownItems), [shownItems]);
   const { previewId, openPreview, showOtherPreview, closePreview } = useGamePreview({
     games,
     hasNextPage: renderMode === "infinite" && hasNextPage,
@@ -461,7 +459,15 @@ export default function GameListPage(): React.JSX.Element {
         onSubmitHandlerCallback={handleApplyFilters}
       />
 
-      {isOwner && <RandomPtpModal userId={userId} opened={randomModalOpen} onClose={() => setRandomModalOpen(false)} />}
+      {isOwner && (
+        <RandomPtpModal
+          userId={userId}
+          opened={randomModalOpen}
+          onClose={() => setRandomModalOpen(false)}
+          onPreview={openPreview}
+          isPreviewOpen={previewId !== undefined}
+        />
+      )}
 
       <GamePreviewDrawer gameId={previewId} results={games} onShowGame={showOtherPreview} onClose={closePreview} />
 

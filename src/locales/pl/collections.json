@@ -156,11 +156,12 @@
     "gameLabel": "Gra: {{name}}"
   },
   "addGame": {
-    "searching": "Przeszukujemy bibliotekę...",
-    "noResults": "Nie znaleziono gier pasujących do \"{{search}}\"",
     "addButton": "Dodaj",
     "addedButton": "Dodano",
-    "typeToSearch": "Wpisz, aby wyszukać gry",
+    "addNamed": "Dodaj {{title}} do kolekcji",
+    "addedNamed": "Dodano: {{title}} jest w kolekcji",
+    "addToCollection": "Dodaj do kolekcji",
+    "inCollection": "W kolekcji",
     "successTitle": "Sukces",
     "successMessage": "Dodano {{title}} do kolekcji",
     "errorTitle": "Błąd",

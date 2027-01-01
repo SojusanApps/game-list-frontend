@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Game, GameVideo } from "@/client";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { cn } from "@/utils/cn";
+import { preloadImage } from "@/utils/preloadImage";
 
 import { isGameplayVideo, sortVideosByGameplay } from "../utils/gameVideos";
 import IGDBImageSize, { getIGDBImageURL } from "../utils/IGDBIntegration";
@@ -16,6 +17,16 @@ import styles from "./GamePreviewMedia.module.css";
 type MediaItem =
   | { kind: "video"; key: string; video: GameVideo }
   | { kind: "screenshot"; key: string; screenshot: string; position: number };
+
+/** How many items on each side of the selected one are fetched ahead of time; about as many as the strip shows at once. */
+const PRELOAD_RADIUS = 5;
+
+const getStageURL = (screenshot: string) => getIGDBImageURL(screenshot, IGDBImageSize.SCREENSHOT_BIG_889_500);
+const getThumbnailURL = (screenshot: string) => getIGDBImageURL(screenshot, IGDBImageSize.LOGO_MED_284_160);
+
+const preloadItem = (item?: MediaItem) => {
+  if (item?.kind === "screenshot") preloadImage(getStageURL(item.screenshot));
+};
 
 /** The best video, then the screenshots, then the other videos, so a long list of trailers can't bury the screenshots. */
 function buildMedia(game: Game): MediaItem[] {
@@ -49,6 +60,16 @@ export function GamePreviewMedia({ game, onEnlargeScreenshot }: Readonly<GamePre
   const [isPlaying, setIsPlaying] = React.useState(false);
 
   const selected = media.find(item => item.key === selectedKey) ?? media[0];
+  const selectedIndex = selected ? media.indexOf(selected) : -1;
+
+  // Nearest first, so that going through the screenshots one by one never waits for the next one.
+  React.useEffect(() => {
+    for (let offset = 1; offset <= PRELOAD_RADIUS; offset++) {
+      preloadItem(media[selectedIndex + offset]);
+      preloadItem(media[selectedIndex - offset]);
+    }
+  }, [media, selectedIndex]);
+
   const videoName = (video: GameVideo) => video.name || t("preview.unnamedVideo");
 
   // Choosing a video in the strip is already a request to watch it, so it starts without a second click.
@@ -73,9 +94,13 @@ export function GamePreviewMedia({ game, onEnlargeScreenshot }: Readonly<GamePre
           onClick={() => onEnlargeScreenshot(selected.screenshot)}
           aria-label={t("preview.enlargeScreenshot", { index: selected.position })}
         >
+          {/* The thumbnail is already here from the strip, so it stands in until the large image comes. */}
+          <img className={styles.placeholder} src={getThumbnailURL(selected.screenshot)} alt="" aria-hidden />
           <SafeImage
+            key={selected.key}
             className={styles.image}
-            src={getIGDBImageURL(selected.screenshot, IGDBImageSize.SCREENSHOT_BIG_889_500)}
+            loader={<></>}
+            src={getStageURL(selected.screenshot)}
             alt={t("screenshot.alt", { title: game.title, index: selected.position })}
           />
         </UnstyledButton>
@@ -151,6 +176,9 @@ export function GamePreviewMedia({ game, onEnlargeScreenshot }: Readonly<GamePre
                     : t("preview.showScreenshot", { index: item.position })
                 }
                 onClick={() => select(item)}
+                // For screenshots further along the strip than the ones fetched ahead.
+                onPointerEnter={() => preloadItem(item)}
+                onFocus={() => preloadItem(item)}
               >
                 <SafeImage
                   className={styles.image}
@@ -159,7 +187,7 @@ export function GamePreviewMedia({ game, onEnlargeScreenshot }: Readonly<GamePre
                   src={
                     item.kind === "video"
                       ? getYouTubeThumbnailURL(item.video.video_id)
-                      : getIGDBImageURL(item.screenshot, IGDBImageSize.LOGO_MED_284_160)
+                      : getThumbnailURL(item.screenshot)
                   }
                 />
                 {item.kind === "video" && (

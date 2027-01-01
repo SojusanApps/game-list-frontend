@@ -120,13 +120,20 @@ interface CollectionGamesProps {
   collection: Collection;
   canEdit: boolean;
   onRemove: (itemId: number, gameTitle: string) => void;
+  /** The window for adding games shows the `preview` of the address itself while it is open. */
+  isPreviewPaused: boolean;
 }
 
 /**
  * The games of a normal collection, with the same search, sort, filters and preview as other lists of games. Status,
  * score, "owned" and note come from the list of whoever is looking at the collection, not from its owner's.
  */
-export function CollectionGames({ collection, canEdit, onRemove }: Readonly<CollectionGamesProps>): React.JSX.Element {
+export function CollectionGames({
+  collection,
+  canEdit,
+  onRemove,
+  isPreviewPaused,
+}: Readonly<CollectionGamesProps>): React.JSX.Element {
   const { t } = useTranslation("collections");
   const { t: tGames } = useTranslation("games");
   const isSignedIn = !!useCurrentUserId();
@@ -317,7 +324,9 @@ export function CollectionGames({ collection, canEdit, onRemove }: Readonly<Coll
         }}
       />
 
-      <GamePreviewDrawer gameId={previewId} results={games} onShowGame={showOtherPreview} onClose={closePreview} />
+      {!isPreviewPaused && (
+        <GamePreviewDrawer gameId={previewId} results={games} onShowGame={showOtherPreview} onClose={closePreview} />
+      )}
 
       {editingGameId !== null && <GameListModal gameId={editingGameId} opened onClose={() => setEditingGameId(null)} />}
     </Stack>

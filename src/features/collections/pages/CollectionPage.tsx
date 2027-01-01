@@ -107,18 +107,35 @@ export default function CollectionPage(): React.JSX.Element {
       case TypeEnum.TIE: {
         return (
           <Box style={GRID_BOX_STYLE}>
-            <TierListView collectionId={collectionId} isOwner={canEdit} onRemove={handleDeleteItem} />
+            <TierListView
+              collectionId={collectionId}
+              isOwner={canEdit}
+              onRemove={handleDeleteItem}
+              isPreviewPaused={isAddGameModalOpen}
+            />
           </Box>
         );
       }
       case TypeEnum.RNK: {
         return (
-          <RankingListView key={collection.id} collection={collection} canEdit={canEdit} onRemove={handleDeleteItem} />
+          <RankingListView
+            key={collection.id}
+            collection={collection}
+            canEdit={canEdit}
+            onRemove={handleDeleteItem}
+            isPreviewPaused={isAddGameModalOpen}
+          />
         );
       }
       default: {
         return (
-          <CollectionGames key={collection.id} collection={collection} canEdit={canEdit} onRemove={handleDeleteItem} />
+          <CollectionGames
+            key={collection.id}
+            collection={collection}
+            canEdit={canEdit}
+            onRemove={handleDeleteItem}
+            isPreviewPaused={isAddGameModalOpen}
+          />
         );
       }
     }
@@ -161,7 +178,7 @@ export default function CollectionPage(): React.JSX.Element {
       )}
 
       {isAddGameModalOpen && collection && (
-        <AddGameToCollectionModal onClose={() => setIsAddGameModalOpen(false)} collectionId={collection.id} />
+        <AddGameToCollectionModal onClose={() => setIsAddGameModalOpen(false)} collection={collection} />
       )}
 
       {isPairwiseModalOpen && collection && (

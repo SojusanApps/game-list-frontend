@@ -42,6 +42,13 @@
   z-index: 3;
 }
 
+/* The pinned cell has its own background, which would cover the row's highlight. */
+@media (hover: hover) {
+  .compareTable tbody tr:hover td:first-child {
+    background: var(--tr-hover-bg, var(--color-background-100));
+  }
+}
+
 /* Sticky on each th, not thead/tr — thead/tr sticky support is inconsistent across browsers. */
 .stickyHeaderCell {
   position: sticky;
